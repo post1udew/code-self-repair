@@ -1,0 +1,16 @@
+Revise the Python solution for the following task using the feedback below.
+
+$problem
+
+The required top-level function is `$entry_point`.
+
+Current solution:
+```python
+$code
+```
+
+Feedback:
+$feedback
+
+Return the entire revised Python solution, including imports and helper functions.
+Return only Python code. Do not include test calls or read from standard input.

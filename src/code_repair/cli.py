@@ -1,0 +1,160 @@
+import argparse
+import sqlite3
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from code_repair import dataset
+from code_repair.llm import ChatClient
+from code_repair.public_runner import DockerWorker
+from code_repair.schema import ROUNDS, Task
+from code_repair.store import RunStore, read_json, write_json, write_jsonl
+
+
+def read_settings(path: Path) -> dict:
+    settings = read_json(path)
+    if settings["rounds"] != ROUNDS:
+        raise ValueError(f"The protocol requires {ROUNDS} rounds.")
+    url = urlsplit(settings["model"]["base_url"])
+    if url.scheme not in {"http", "https"} or not url.hostname or url.username or url.password or url.query or url.fragment:
+        raise ValueError("Set model.base_url to an HTTP(S) API base without credentials, query, or fragment.")
+    return settings
+
+
+def prepare_command(args) -> None:
+    settings = read_settings(args.config)
+    worker = DockerWorker(settings["sandbox"])
+    problems = dataset.read_release(args.dataset_file)
+    splits = dataset.make_splits(problems, settings["split_seed"])
+    dataset.verify_splits(splits, settings["split_seed"], args.splits)
+    print("Preparing reference results for 20 development and 200 evaluation tasks.", flush=True)
+    dataset.prepare(problems, splits, settings["split_seed"], args.data_dir, worker)
+    print(f"Prepared MBPP+ data in {args.data_dir}.")
+
+
+def freeze_manifest(store: RunStore, manifest: dict) -> None:
+    prior = store.get("meta", "manifest")
+    if prior is None:
+        store.put("meta", ("manifest",), manifest)
+    elif prior != manifest:
+        raise ValueError("This directory already has a different dataset, config, split, or prompts. Choose another run directory.")
+    write_json(store.path / "manifest.json", manifest)
+
+
+def run_command(args) -> None:
+    from code_repair.methods import run_experiment
+
+    settings = read_settings(args.config)
+    prepared = dataset.load_manifest(args.data_dir)
+    if settings["split_seed"] != prepared["split_seed"]:
+        raise ValueError("The split seed differs from the prepared dataset.")
+    task_ids = prepared["splits"][args.split]
+    if args.limit is not None:
+        if args.split != "dev" or not 1 <= args.limit <= len(task_ids):
+            raise ValueError("--limit is available for the dev split and must be within its size.")
+        task_ids = task_ids[:args.limit]
+
+    worker = DockerWorker(settings["sandbox"])
+    if worker.image_id != prepared["image_id"]:
+        raise ValueError("The Docker image differs from the image that prepared the dataset. Run prepare again or use the original image.")
+    tasks = dataset.load_bundle(args.data_dir, prepared, "tasks")
+    base = dataset.load_bundle(args.data_dir, prepared, "base")
+    tasks = [Task(**tasks[task_id]) for task_id in task_ids]
+    prompts = {name: (args.prompts / f"{name}.txt").read_text(encoding="utf-8")
+               for name in ("generate", "review", "repair")}
+    manifest = {
+        "format_version": 1,
+        "config": settings,
+        "prepared": prepared,
+        "split": args.split,
+        "task_ids": task_ids,
+        "prompts": prompts,
+    }
+    with RunStore(args.run_dir) as store:
+        freeze_manifest(store, manifest)
+        try:
+            run_experiment(
+                store, tasks, settings={**settings["model"], "seed": settings["seed"]},
+                prompts=prompts, client=ChatClient(settings["model"]), worker=worker, base_cases=base,
+                progress=lambda message: print(message, flush=True),
+            )
+            if store.get("meta", "generation_complete") is None:
+                store.put("meta", ("generation_complete",), True)
+        finally:
+            for name in ("calls", "rounds", "base_checks"):
+                write_jsonl(store.path / f"{name}.jsonl", store.records(name))
+    print(f"Candidate trajectories saved in {args.run_dir}.")
+
+
+def finished_manifest(store: RunStore) -> dict:
+    manifest = store.get("meta", "manifest")
+    if not manifest or not store.get("meta", "generation_complete"):
+        raise ValueError("Finish the run stage for this run directory before evaluating or analyzing it.")
+    return manifest
+
+
+def evaluate_command(args) -> None:
+    from code_repair.evaluate import evaluate_run
+
+    with RunStore(args.run_dir) as store:
+        manifest = finished_manifest(store)
+        prepared = dataset.load_manifest(args.data_dir)
+        if prepared != manifest["prepared"]:
+            raise ValueError("The prepared dataset differs from the snapshot recorded for this run.")
+        worker = DockerWorker(manifest["config"]["sandbox"])
+        if worker.image_id != prepared["image_id"]:
+            raise ValueError("Scoring requires the original sandbox image recorded for this run.")
+        base = dataset.load_bundle(args.data_dir, prepared, "base")
+        plus = dataset.load_bundle(args.data_dir, prepared, "plus")
+        print(f"Scoring the frozen candidates for {len(manifest['task_ids'])} tasks.", flush=True)
+        evaluate_run(store, manifest["task_ids"], base, plus, worker)
+    print(f"Scores saved in {args.run_dir}.")
+
+
+def analyze_command(args) -> None:
+    from code_repair.analyze import analyze_run
+
+    with RunStore(args.run_dir) as store:
+        manifest = finished_manifest(store)
+        analyze_run(store, manifest["task_ids"], manifest["config"]["bootstrap"], plots=not args.no_plots)
+    print(f"Analysis saved in {args.run_dir}.")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Compare four code repair strategies on MBPP+.")
+    stages = parser.add_subparsers(dest="stage", required=True)
+    prepare = stages.add_parser("prepare", help="verify the release and prepare reference answers inside Docker")
+    prepare.add_argument("--dataset-file", type=Path, help="local official MbppPlus.jsonl.gz archive")
+    prepare.add_argument("--splits", type=Path, default=Path("data/splits"))
+    prepare.set_defaults(command=prepare_command)
+
+    run = stages.add_parser("run", help="generate or resume all four trajectories")
+    run.add_argument("--split", choices=("dev", "eval"), required=True)
+    run.add_argument("--limit", type=int, help="run only the first N development tasks")
+    run.add_argument("--prompts", type=Path, default=Path("prompts"))
+    run.set_defaults(command=run_command)
+
+    evaluate = stages.add_parser("evaluate", help="score the frozen candidates with EvalPlus")
+    evaluate.set_defaults(command=evaluate_command)
+
+    analyze = stages.add_parser("analyze", help="write paired results and plots")
+    analyze.add_argument("--no-plots", action="store_true", help="write data tables without requiring matplotlib")
+    analyze.set_defaults(command=analyze_command)
+
+    for stage in (prepare, run):
+        stage.add_argument("--config", type=Path, default=Path("configs/experiment.json"))
+    for stage in (prepare, run, evaluate):
+        stage.add_argument("--data-dir", type=Path, default=Path("data/prepared"))
+    for stage in (run, evaluate, analyze):
+        stage.add_argument("--run-dir", type=Path, required=True)
+
+    args = parser.parse_args(argv)
+    try:
+        args.command(args)
+    except (OSError, RuntimeError, ValueError, KeyError, sqlite3.Error) as exc:
+        print(f"{args.stage}: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print(f"{args.stage}: interrupted. Completed work remains saved.", file=sys.stderr)
+        return 130
+    return 0

@@ -1,0 +1,15 @@
+Review the Python solution for the following task.
+
+$problem
+
+The required top-level function is `$entry_point`.
+
+Current solution:
+```python
+$code
+```
+
+Look for a specific correctness issue, including edge cases or runtime errors.
+Review the code by inspection. If you identify a concrete issue, explain it briefly.
+If you identify no concrete issue, reply with exactly NO_CHANGE.
+Do not write revised code yet.

@@ -1,0 +1,26 @@
+{
+  "dataset_sha256": "af43697e8791c4c149bdfd6b489d8b5412507551ac20e28a439f650b8225db63",
+  "seed": 2026,
+  "task_ids": [
+    "Mbpp/102",
+    "Mbpp/11",
+    "Mbpp/135",
+    "Mbpp/223",
+    "Mbpp/238",
+    "Mbpp/239",
+    "Mbpp/262",
+    "Mbpp/280",
+    "Mbpp/390",
+    "Mbpp/410",
+    "Mbpp/422",
+    "Mbpp/453",
+    "Mbpp/459",
+    "Mbpp/565",
+    "Mbpp/580",
+    "Mbpp/612",
+    "Mbpp/67",
+    "Mbpp/744",
+    "Mbpp/794",
+    "Mbpp/8"
+  ]
+}
