@@ -27,15 +27,25 @@ class DockerWorker:
 
     def call(self, operation: str, payload: dict) -> dict:
         name = f"code-repair-{uuid4().hex}"
-        memory = f"{self.settings['memory_mb']}m"
-        timeout_key = "prepare_timeout_seconds" if operation == "prepare" else "candidate_timeout_seconds"
+        memory_mb = self.settings["memory_mb"]
+        timeout = self.settings["candidate_timeout_seconds"]
+        worker_args = (operation,)
+        if operation == "prepare":
+            memory_mb = self.settings.get("prepare_memory_mb", memory_mb)
+            timeout = self.settings["prepare_timeout_seconds"]
+        elif operation == "score" and payload.get("task_id") == "Mbpp/255":
+            memory_limit = self.settings.get("oversized_mbpp_score_memory_mb")
+            if memory_limit is not None:
+                memory_mb = memory_limit
+                timeout = self.settings.get("oversized_mbpp_score_timeout_seconds", timeout)
+                worker_args += ("--low-copy",)
         command = (
             "run", "--rm", "--name", name, "--pull", "never", "--network", "none",
-            "--ipc", "private", "--cpus", str(self.settings["cpus"]), "--memory", memory,
-            "--memory-swap", memory, "--pids-limit", str(self.settings["pids_limit"]),
+            "--ipc", "private", "--cpus", str(self.settings["cpus"]), "--memory", f"{memory_mb}m",
+            "--memory-swap", f"{memory_mb}m", "--pids-limit", str(self.settings["pids_limit"]),
             "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65532:65532",
-            "-i", self.image_id, operation,
+            "-i", self.image_id, *worker_args,
         )
         # The official raw archive uses Python JSON's non-finite float extensions.
         # Prepared numeric values use the typed codec for subsequent strict JSON requests.
@@ -44,7 +54,7 @@ class DockerWorker:
         else:
             wire_payload = json_text(payload)
         try:
-            result = docker_command(*command, input=wire_payload.encode("utf-8"), timeout=self.settings[timeout_key])
+            result = docker_command(*command, input=wire_payload.encode("utf-8"), timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
             try:
                 docker_command("rm", "-f", name, timeout=10)

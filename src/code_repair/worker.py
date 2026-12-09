@@ -8,7 +8,7 @@ import tempfile
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from code_repair.dataset import VERSION
+from code_repair.dataset import BENCHMARKS
 from code_repair.store import json_text
 from code_repair.values import decode, encode
 
@@ -18,17 +18,25 @@ FEEDBACK_BYTES = 4096
 
 
 def prepare(payload: dict) -> dict:
+    benchmark = payload.get("benchmark", "mbpp")
+    release = BENCHMARKS[benchmark]
     # The official loader reads its override path when first imported.
     with tempfile.TemporaryDirectory() as directory:
-        path = Path(directory) / "MbppPlus.jsonl"
+        path = Path(directory) / f"{release.archive_name}.jsonl"
         with path.open("w", encoding="utf-8") as stream:
             for problem in payload["problems"]:
                 # The pinned release uses non-finite JSON numbers in some inputs.
                 stream.write(json.dumps(problem) + "\n")
-        os.environ["MBPP_OVERRIDE_PATH"] = str(path)
-        from evalplus.data import get_mbpp_plus
+        if benchmark == "humaneval":
+            os.environ["HUMANEVAL_OVERRIDE_PATH"] = str(path)
+            from evalplus.data import get_human_eval_plus
 
-        problems = get_mbpp_plus(version=VERSION)
+            problems = get_human_eval_plus(version=release.version)
+        else:
+            os.environ["MBPP_OVERRIDE_PATH"] = str(path)
+            from evalplus.data import get_mbpp_plus
+
+            problems = get_mbpp_plus(version=release.version)
 
     from evalplus.eval._special_oracle import MBPP_OUTPUT_NOT_NONE_TASKS
     from evalplus.gen.util import trusted_exec
@@ -41,9 +49,10 @@ def prepare(payload: dict) -> dict:
             inputs = problem[f"{name}_input"]
             expected, ref_time = trusted_exec(
                 code, inputs, entry_point, record_time=True,
-                output_not_none=entry_point in MBPP_OUTPUT_NOT_NONE_TASKS,
+                output_not_none=benchmark == "mbpp" and entry_point in MBPP_OUTPUT_NOT_NONE_TASKS,
             )
             scope[task_id] = {
+                "benchmark": benchmark,
                 "entry_point": entry_point,
                 "atol": problem["atol"],
                 "inputs": encode(inputs),
@@ -53,12 +62,21 @@ def prepare(payload: dict) -> dict:
     return scopes
 
 
-def check_scope(code: str, scope: dict):
+def decode_lists_in_place(value):
+    """Reuse decoded JSON list storage for unusually large scoring payloads."""
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            value[index] = decode_lists_in_place(item)
+        return value
+    return decode(value)
+
+
+def check_scope(code: str, scope: dict, *, decode_value=decode):
     from evalplus.eval import untrusted_check
 
     return untrusted_check(
-        "mbpp", code, decode(scope["inputs"]), scope["entry_point"],
-        expected=decode(scope["expected"]), atol=scope["atol"],
+        scope.get("benchmark", "mbpp"), code, decode_value(scope["inputs"]), scope["entry_point"],
+        expected=decode_value(scope["expected"]), atol=scope["atol"],
         ref_time=scope["ref_time"], fast_check=True,
     )
 
@@ -170,7 +188,7 @@ def base(payload: dict) -> dict:
         index = next((i for i, passed in enumerate(details) if not passed), len(details))
         if index < len(scope["inputs"]):
             expected = feedback_repr(decode(scope["expected"][index]))
-            if scope["entry_point"] in MBPP_OUTPUT_NOT_NONE_TASKS:
+            if scope.get("benchmark", "mbpp") == "mbpp" and scope["entry_point"] in MBPP_OUTPUT_NOT_NONE_TASKS:
                 expected += " (the oracle compares a boolean return directly or checks for a non-None result)"
             feedback = {
                 "input": feedback_repr(decode(scope["inputs"][index])),
@@ -180,10 +198,11 @@ def base(payload: dict) -> dict:
     return {"status": status, "feedback": feedback}
 
 
-def score(payload: dict) -> dict:
+def score(payload: dict, *, low_copy: bool = False) -> dict:
     code = payload["code"]
     base_status, _ = check_scope(code, payload["base"])
-    plus_status, _ = check_scope(code, payload["plus"])
+    decode_plus = decode_lists_in_place if low_copy else decode
+    plus_status, _ = check_scope(code, payload["plus"], decode_value=decode_plus)
     return {"base_status": base_status, "plus_status": plus_status}
 
 
@@ -210,14 +229,17 @@ def quiet_stdio():
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=("prepare", "base", "score"))
+    parser.add_argument("--low-copy", action="store_true")
     args = parser.parse_args()
+    if args.low_copy and args.operation != "score":
+        parser.error("--low-copy is only valid for scoring")
     if sys.platform != "linux" or not Path("/.dockerenv").is_file():
         raise RuntimeError("The EvalPlus worker requires the project's Linux Docker image.")
     payload = json.load(sys.stdin)
-    multiprocessing.set_start_method("spawn")
+    multiprocessing.set_start_method("fork" if args.low_copy else "spawn")
     operations = {"prepare": prepare, "base": base, "score": score}
     with quiet_stdio():
-        response = operations[args.operation](payload)
+        response = score(payload, low_copy=True) if args.low_copy else operations[args.operation](payload)
     print(json_text(response))
 
 

@@ -1,5 +1,9 @@
 .git/
 .venv/
+.venv-vllm/
+.vllm/
+.bootstrap/
+models/
 **/__pycache__/
 **/*.egg-info/
 data/

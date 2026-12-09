@@ -24,12 +24,22 @@ def read_settings(path: Path) -> dict:
 def prepare_command(args) -> None:
     settings = read_settings(args.config)
     worker = DockerWorker(settings["sandbox"])
-    problems = dataset.read_release(args.dataset_file)
-    splits = dataset.make_splits(problems, settings["split_seed"])
-    dataset.verify_splits(splits, settings["split_seed"], args.splits)
-    print("Preparing reference results for 20 development and 200 evaluation tasks.", flush=True)
-    dataset.prepare(problems, splits, settings["split_seed"], args.data_dir, worker)
-    print(f"Prepared MBPP+ data in {args.data_dir}.")
+    benchmark = args.benchmark
+    release = dataset.BENCHMARKS[benchmark]
+    split_dir = args.splits or Path("data/splits")
+    if args.splits is None and benchmark != "mbpp":
+        split_dir /= benchmark
+    problems = dataset.read_release(args.dataset_file, benchmark=benchmark)
+    splits = dataset.make_splits(problems, settings["split_seed"], benchmark=benchmark)
+    dataset.verify_splits(splits, settings["split_seed"], split_dir, benchmark=benchmark)
+    if args.all_tasks:
+        remaining = sorted(problems.keys() - set(splits["dev"]) - set(splits["eval"]))
+        if remaining:
+            splits["remaining"] = remaining
+    n_tasks = sum(len(ids) for ids in splits.values())
+    print(f"Preparing reference results for {n_tasks} {release.label} tasks.", flush=True)
+    dataset.prepare(problems, splits, settings["split_seed"], args.data_dir, worker, benchmark=benchmark)
+    print(f"Prepared {release.label} data in {args.data_dir}.")
 
 
 def freeze_manifest(store: RunStore, manifest: dict) -> None:
@@ -48,7 +58,7 @@ def run_command(args) -> None:
     prepared = dataset.load_manifest(args.data_dir)
     if settings["split_seed"] != prepared["split_seed"]:
         raise ValueError("The split seed differs from the prepared dataset.")
-    task_ids = prepared["splits"][args.split]
+    task_ids = dataset.prepared_task_ids(prepared, args.split)
     if args.limit is not None:
         if args.split != "dev" or not 1 <= args.limit <= len(task_ids):
             raise ValueError("--limit is available for the dev split and must be within its size.")
@@ -121,15 +131,17 @@ def analyze_command(args) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Compare four code repair strategies on MBPP+.")
+    parser = argparse.ArgumentParser(description="Compare four code repair strategies on EvalPlus benchmarks.")
     stages = parser.add_subparsers(dest="stage", required=True)
     prepare = stages.add_parser("prepare", help="verify the release and prepare reference answers inside Docker")
-    prepare.add_argument("--dataset-file", type=Path, help="local official MbppPlus.jsonl.gz archive")
-    prepare.add_argument("--splits", type=Path, default=Path("data/splits"))
+    prepare.add_argument("--benchmark", choices=dataset.BENCHMARKS, default="mbpp")
+    prepare.add_argument("--dataset-file", type=Path, help="local official EvalPlus JSONL gzip archive")
+    prepare.add_argument("--splits", type=Path)
+    prepare.add_argument("--all-tasks", action="store_true", help="prepare the entire release")
     prepare.set_defaults(command=prepare_command)
 
     run = stages.add_parser("run", help="generate or resume all four trajectories")
-    run.add_argument("--split", choices=("dev", "eval"), required=True)
+    run.add_argument("--split", choices=("dev", "eval", "all"), required=True)
     run.add_argument("--limit", type=int, help="run only the first N development tasks")
     run.add_argument("--prompts", type=Path, default=Path("prompts"))
     run.set_defaults(command=run_command)

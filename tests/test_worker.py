@@ -13,11 +13,52 @@ from code_repair.values import decode, encode
 
 
 class WorkerTests(unittest.TestCase):
+    def test_humaneval_uses_its_oracle_for_prepare_and_score(self):
+        problem = {
+            "task_id": "HumanEval/32",
+            "prompt": "def find_zero(value):\n",
+            "canonical_solution": "    return 0.0\n",
+            "entry_point": "find_zero",
+            "atol": 0.00001,
+            "base_input": [[[0, 1]]],
+            "plus_input": [[[0, 2]]],
+        }
+
+        def load(*, version):
+            self.assertEqual(version, "v0.1.10")
+            path = Path(os.environ["HUMANEVAL_OVERRIDE_PATH"])
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), problem)
+            return {problem["task_id"]: problem}
+
+        reference = Mock(side_effect=[([0.0], [0.1]), ([0.0], [0.2])])
+        check = Mock(return_value=("pass", [True]))
+        modules = {
+            "evalplus.data": SimpleNamespace(get_human_eval_plus=load),
+            "evalplus.eval": SimpleNamespace(untrusted_check=check),
+            "evalplus.eval._special_oracle": SimpleNamespace(MBPP_OUTPUT_NOT_NONE_TASKS=[]),
+            "evalplus.gen.util": SimpleNamespace(trusted_exec=reference),
+        }
+        with patch.dict(sys.modules, modules), patch.dict(os.environ):
+            prepared = worker.prepare({"benchmark": "humaneval", "problems": [problem]})
+            base, plus = (prepared[part][problem["task_id"]] for part in ("base", "plus"))
+            self.assertEqual(
+                worker.score({"base": base, "plus": plus, "code": "candidate"}),
+                {"base_status": "pass", "plus_status": "pass"},
+            )
+        self.assertEqual([call.args[0] for call in check.call_args_list], ["humaneval", "humaneval"])
+        self.assertTrue(all(call.kwargs["output_not_none"] is False for call in reference.call_args_list))
+
     def test_oracle_transport_preserves_counter_equality(self):
         expected = Counter({(1, 2): 4})
         recovered = decode(json.loads(json.dumps(encode(expected))))
         self.assertIsInstance(recovered, Counter)
         self.assertEqual(Counter({(1, 2): 4, (3, 4): 0}), recovered)
+
+    def test_large_score_decoder_preserves_values_and_reuses_list_storage(self):
+        encoded = encode([[{(1, 2): complex(3, 4)}], ["text"], [0.0]])
+        standard = decode(encoded)
+        self.assertIs(worker.decode_lists_in_place(encoded), encoded)
+        self.assertEqual(encoded, standard)
 
     def test_prepare_uses_official_loader_and_preserves_types(self):
         problem = {

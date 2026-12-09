@@ -9,6 +9,50 @@
 | M1 Self-Refine | 用模型评语指导修订，评语为 `NO_CHANGE` 时停止。修订阶段只使用题面和该组自己的轨迹 |
 | M2 Self-Debugging | 用首个 base 失败用例的诊断指导修订。通过 base 后停止 |
 
+## 双模型、双基准实验
+
+每个「模型 × 基准」组合独立运行 B0、B1、M1、M2。同一组合的每道题共享一份 B0 初稿。从生成初稿到审阅和修正，全程使用该组合的同一个模型。每种方法单独提交候选，M1 使用模型审阅意见，M2 使用公开测试的执行诊断。模型 revision、提示词、采样设置、两轮上限和评分数据摘要均记入各自的运行清单。 [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) · [Qwen2.5-Coder-7B](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct/tree/c03e6d358207e414f1eca0bb1891e29f1db0e242)
+
+| 模型配置 | MBPP+ v0.2.0（378 题） | HumanEval+ v0.1.10（164 题） |
+| --- | --- | --- |
+| `configs/experiment.json`（Qwen3-4B） | 已有 Titan 全量结果 | `runs/4b-humaneval` |
+| `configs/experiment-coder-7b.json`（Qwen2.5-Coder-7B） | `runs/7b-mbpp` | `runs/7b-humaneval` |
+
+HumanEval+ 的题目清单按种子 2026 划分为 10 道开发题和 154 道留出题，固定在 `data/splits/humaneval/`。正式全量比较用 `--split all`，同时记录有开发题参与的事实。报告可补充排除开发题的逐题复核。比较各组合中每个方法相对本组合 B0 的严格通过率变化、修复与改坏，再报告实际 token 成本和配对区间。模型比较涉及两个具体模型的训练和规模因素。 [HumanEval+ 官方发布](https://github.com/evalplus/humanevalplus_release/releases/tag/v0.1.10)
+
+先构建支持两个基准的评分镜像，并分别生成两套参考数据。已有镜像或数据用于复现旧结果时，给新镜像单独打标签，并在新运行配置中写入对应镜像名。MBPP+ 全量准备和 `Mbpp/255` 的严格评分使用 7B 配置里的专项容器资源设置，普通候选依旧按 2 GiB 执行。
+
+```bash
+docker build -f sandbox/Dockerfile -t code-self-repair-sandbox:0.1.0 .
+code-repair prepare --benchmark humaneval --data-dir data/prepared-humaneval
+code-repair prepare --benchmark mbpp --all-tasks \
+  --config configs/experiment-coder-7b.json --data-dir data/prepared-mbpp-full
+```
+
+每次只启动当前组合需要的模型服务，服务名和配置中的 `model.name` 一致。两个模型均使用 BF16、上下文上限 4096 和同一组生成参数。下面是 7B 的启动示例，在分配到的 GPU 上先确认模型能加载，再运行三道开发题。
+
+```bash
+vllm serve Qwen/Qwen2.5-Coder-7B-Instruct \
+  --revision c03e6d358207e414f1eca0bb1891e29f1db0e242 \
+  --host 127.0.0.1 --port 8000 --dtype bfloat16 \
+  --max-model-len 4096 --max-num-seqs 2 --gpu-memory-utilization 0.80 \
+  --generation-config vllm
+```
+
+```bash
+code-repair run --config configs/experiment-coder-7b.json --split dev --limit 3 \
+  --data-dir data/prepared-humaneval --run-dir runs/smoke-7b-humaneval
+code-repair evaluate --data-dir data/prepared-humaneval --run-dir runs/smoke-7b-humaneval
+code-repair analyze --run-dir runs/smoke-7b-humaneval
+
+code-repair run --config configs/experiment-coder-7b.json --split all \
+  --data-dir data/prepared-humaneval --run-dir runs/7b-humaneval
+code-repair evaluate --data-dir data/prepared-humaneval --run-dir runs/7b-humaneval
+code-repair analyze --run-dir runs/7b-humaneval
+```
+
+对另外两个组合使用表中的模型配置和运行目录，MBPP+ 使用 `data/prepared-mbpp-full`。每个组合的 `run` 完成后即可释放 GPU，评分和作图走 CPU。恢复时使用原来的配置、数据目录和运行目录。
+
 ## 本地安装与验收
 
 在仓库根目录使用 Python 3.12。分析图需要 `plots` 依赖，基础测试可用 `python -m pip install -e .` 安装核心包。
