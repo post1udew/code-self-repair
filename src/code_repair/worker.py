@@ -10,7 +10,7 @@ from pathlib import Path
 
 from code_repair.dataset import BENCHMARKS
 from code_repair.store import json_text
-from code_repair.values import decode, encode
+from code_repair.values import LARGE_INTEGER_BITS, decode, encode
 
 
 FEEDBACK_CHARACTERS = 512
@@ -88,8 +88,16 @@ def bounded_text(value: str) -> str:
     return "".join(character if character.isprintable() else " " for character in truncated)
 
 
+class FeedbackRepr(reprlib.Repr):
+    def repr_int(self, value, level):
+        bits = value.bit_length()
+        if bits > LARGE_INTEGER_BITS:
+            return f"<integer with {bits} bits>"
+        return super().repr_int(value, level)
+
+
 def feedback_repr(value) -> str:
-    formatter = reprlib.Repr()
+    formatter = FeedbackRepr()
     formatter.maxstring = 256
     formatter.maxother = 256
     formatter.maxlist = 12

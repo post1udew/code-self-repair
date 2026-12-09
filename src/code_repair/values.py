@@ -4,8 +4,14 @@ from collections import Counter
 from code_repair.store import json_text
 
 
+# Below Python's default 4,300-decimal-digit conversion limit.
+LARGE_INTEGER_BITS = 14_000
+
+
 def encode(value):
-    """Use JSON while preserving the Python types that affect MBPP+ grading."""
+    """Use JSON while preserving the Python types that affect EvalPlus grading."""
+    if isinstance(value, int) and value.bit_length() > LARGE_INTEGER_BITS:
+        return {"type": "bigint", "value": hex(value)}
     if value is None or isinstance(value, (bool, int, str)):
         return value
     if isinstance(value, float):
@@ -23,7 +29,7 @@ def encode(value):
         return {"type": "complex", "value": [encode(value.real), encode(value.imag)]}
     if isinstance(value, bytes):
         return {"type": "bytes", "value": value.hex()}
-    raise TypeError(f"Unsupported MBPP+ value type {type(value).__name__}.")
+    raise TypeError(f"Unsupported EvalPlus value type {type(value).__name__}.")
 
 
 def decode(value):
@@ -41,5 +47,7 @@ def decode(value):
         return bytes.fromhex(encoded)
     if kind == "float":
         return float(encoded)
+    if kind == "bigint":
+        return int(encoded, 16)
     constructors = {"tuple": tuple, "set": set, "frozenset": frozenset}
     return constructors[kind](map(decode, encoded))

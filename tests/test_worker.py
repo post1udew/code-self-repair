@@ -60,6 +60,13 @@ class WorkerTests(unittest.TestCase):
         self.assertIs(worker.decode_lists_in_place(encoded), encoded)
         self.assertEqual(encoded, standard)
 
+    def test_large_integers_round_trip_and_render_in_feedback(self):
+        number = -(1 << 15000)
+        original = [number, (number, True)]
+        wire = json.dumps(encode(original), allow_nan=False)
+        self.assertEqual(decode(json.loads(wire)), original)
+        self.assertIn("15001 bits", worker.feedback_repr([number]))
+
     def test_prepare_uses_official_loader_and_preserves_types(self):
         problem = {
             "task_id": "Mbpp/123",
