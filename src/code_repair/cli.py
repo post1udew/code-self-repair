@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from code_repair import dataset
+from code_repair import dataset, hard
 from code_repair.llm import ChatClient
 from code_repair.public_runner import DockerWorker
 from code_repair.schema import ROUNDS, Task
@@ -25,6 +25,11 @@ def prepare_command(args) -> None:
     settings = read_settings(args.config)
     worker = DockerWorker(settings["sandbox"])
     benchmark = args.benchmark
+    if benchmark in hard.VERSIONS:
+        if not args.dataset_file or args.splits:
+            raise ValueError("Provide --dataset-file for the pinned release and use the built-in splits.")
+        hard.prepare(benchmark, args.dataset_file, args.data_dir, settings["split_seed"], worker)
+        return
     release = dataset.BENCHMARKS[benchmark]
     split_dir = args.splits or Path("data/splits")
     if args.splits is None and benchmark != "mbpp":
@@ -72,6 +77,12 @@ def run_command(args) -> None:
     tasks = [Task(**tasks[task_id]) for task_id in task_ids]
     prompts = {name: (args.prompts / f"{name}.txt").read_text(encoding="utf-8")
                for name in ("generate", "review", "repair")}
+    if prepared.get("benchmark") == hard.LIVE:
+        prompts = {name: template.replace("The required top-level function is `$entry_point`.",
+                                          "For <stdin> write a complete stdin/stdout program. "
+                                          "For Solution.method implement the specified class method. "
+                                          "Required interface: $entry_point.")
+                   .replace(" or read from standard input", "") for name, template in prompts.items()}
     manifest = {
         "format_version": 1,
         "config": settings,
@@ -126,16 +137,18 @@ def analyze_command(args) -> None:
 
     with RunStore(args.run_dir) as store:
         manifest = finished_manifest(store)
-        analyze_run(store, manifest["task_ids"], manifest["config"]["bootstrap"], plots=not args.no_plots)
+        excluded = set(manifest["prepared"].get("reference_failures", []))
+        valid = [key for key in manifest["task_ids"] if key not in excluded]
+        analyze_run(store, valid, manifest["config"]["bootstrap"], plots=not args.no_plots)
     print(f"Analysis saved in {args.run_dir}.")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Compare four code repair strategies on EvalPlus benchmarks.")
+    parser = argparse.ArgumentParser(description="Compare four code repair strategies on Python benchmarks.")
     stages = parser.add_subparsers(dest="stage", required=True)
     prepare = stages.add_parser("prepare", help="verify the release and prepare reference answers inside Docker")
-    prepare.add_argument("--benchmark", choices=dataset.BENCHMARKS, default="mbpp")
-    prepare.add_argument("--dataset-file", type=Path, help="local official EvalPlus JSONL gzip archive")
+    prepare.add_argument("--benchmark", choices=[*dataset.BENCHMARKS, *hard.VERSIONS], default="mbpp")
+    prepare.add_argument("--dataset-file", type=Path, help="EvalPlus archive, six-shard LiveCodeBench directory or BigCodeBench-Hard parquet")
     prepare.add_argument("--splits", type=Path)
     prepare.add_argument("--all-tasks", action="store_true", help="prepare the entire release")
     prepare.set_defaults(command=prepare_command)
@@ -146,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--prompts", type=Path, default=Path("prompts"))
     run.set_defaults(command=run_command)
 
-    evaluate = stages.add_parser("evaluate", help="score the frozen candidates with EvalPlus")
+    evaluate = stages.add_parser("evaluate", help="score the frozen candidates with the prepared benchmark")
     evaluate.set_defaults(command=evaluate_command)
 
     analyze = stages.add_parser("analyze", help="write paired results and plots")

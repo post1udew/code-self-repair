@@ -9,6 +9,36 @@
 | M1 Self-Refine | 用模型评语指导修订，评语为 `NO_CHANGE` 时停止。修订阶段只使用题面和该组自己的轨迹 |
 | M2 Self-Debugging | 用首个 base 失败用例的诊断指导修订。通过 base 后停止 |
 
+## 高难度实验
+
+两款模型分别跑 LiveCodeBench release_v6 全部 Medium 和 BigCodeBench-Hard v0.1.4 Instruct 全部 148 题。每套按种子 2026 留出 20 道开发题。先跑 dev，再跑 eval，两个目录合计覆盖全量。四组共享初稿，每组最多修订两轮。另报初稿公开测试失败的题数、其中严格修好的比例及首次自审停止数。
+
+LiveCodeBench 按官方 public 和 private 划分，支持 stdin 和 Solution 方法。标准输出逐行去掉首尾空白，纯数值行允许等值十进制表示。BigCodeBench-Hard 每题按测试方法名排序，首个用作反馈，其余只用于评分。保留公共夹具，在隔离容器内验证参考解。严格通过要求两部分都通过。没有公开样例时，空测试集视为通过，B1 和 M2 沿用初稿，私有测试仍用于评分。manifest 中的 no_public_tests 记录对应题号。参考解失败的题仍生成、评分并保留原始轨迹，reference_failures 记录题号，analyze 统一从各方法分母排除这些题。Python 3.12 中恢复官方测试使用的 assertAlmostEquals 别名。这是本项目的修正协议，分数按基准分别报告。 [LiveCodeBench](https://huggingface.co/datasets/livecodebench/code_generation_lite/tree/0fe84c3912ea0c4d4a78037083943e8f0c4dd505) · [BigCodeBench-Hard](https://huggingface.co/datasets/bigcode/bigcodebench-hard/tree/298d2cc7b96612e15e47313c3603ee124cee0c1f)
+
+下载上面固定版本的六个 test*.jsonl 到 data/benchmarks/livecodebench/，将 v0.1.4 的 parquet 放到 data/benchmarks/。在已有基础镜像上构建扩展镜像。模型服务使用 8107 端口，8192 上下文，代码预算 1536 token。两套新配置共用同一组解码参数。
+
+```bash
+python -m pip install -e ".[plots]" pyarrow==19.0.1
+docker build -f sandbox/Dockerfile.hard -t repair-hard:v1 .
+python -m code_repair prepare --config configs/hard-4b.json --benchmark livecodebench --dataset-file data/benchmarks/livecodebench --data-dir data/prepared-livecodebench
+python -m code_repair prepare --config configs/hard-4b.json --benchmark bigcodebench-hard --dataset-file data/benchmarks/v0.1.4-00000-of-00001.parquet --data-dir data/prepared-bigcodebench-hard
+```
+
+在 Linux 仓库根目录的 .venv 中安装上述依赖，设置 MODEL_4B、MODEL_7B 指向本地模型目录，VLLM 指向 vllm 可执行文件。用 `bash sandbox/run-hard.sh bigcodebench-hard` 或 `bash sandbox/run-hard.sh livecodebench` 顺序跑两个模型，脚本自动选择一张空闲卡。
+
+以下示例按模型、基准和划分分别运行。将 4b 替换成 7b 时同步切换模型服务。中断后复用同一目录。
+
+```bash
+for bench in livecodebench bigcodebench-hard; do
+  for split in dev eval; do
+    out="runs/4b-$bench-$split"
+    python -m code_repair run --config configs/hard-4b.json --split "$split" --data-dir "data/prepared-$bench" --run-dir "$out" || exit 1
+    python -m code_repair evaluate --data-dir "data/prepared-$bench" --run-dir "$out" || exit 1
+    python -m code_repair analyze --run-dir "$out" || exit 1
+  done
+done
+```
+
 ## 双模型、双基准实验
 
 每个「模型 × 基准」组合独立运行 B0、B1、M1、M2。同一组合的每道题共享一份 B0 初稿。从生成初稿到审阅和修正，全程使用该组合的同一个模型。每种方法单独提交候选，M1 使用模型审阅意见，M2 使用公开测试的执行诊断。模型 revision、提示词、采样设置、两轮上限和评分数据摘要均记入各自的运行清单。 [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) · [Qwen2.5-Coder-7B](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct/tree/c03e6d358207e414f1eca0bb1891e29f1db0e242)

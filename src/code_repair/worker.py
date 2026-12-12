@@ -247,7 +247,13 @@ def main() -> None:
     multiprocessing.set_start_method("fork" if args.low_copy else "spawn")
     operations = {"prepare": prepare, "base": base, "score": score}
     with quiet_stdio():
-        response = score(payload, low_copy=True) if args.low_copy else operations[args.operation](payload)
+        scope = payload.get("case", payload.get("base", {}))
+        if scope.get("benchmark") in ("livecodebench", "bigcodebench-hard"):
+            from code_repair.hard_worker import run
+
+            response = run(payload)
+        else:
+            response = score(payload, low_copy=True) if args.low_copy else operations[args.operation](payload)
     print(json_text(response))
 
 

@@ -8,5 +8,6 @@ __pycache__/
 .vscode/
 build/
 dist/
-data/prepared/
+data/prepared*/
+data/benchmarks/
 runs/

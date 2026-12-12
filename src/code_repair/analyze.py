@@ -83,6 +83,7 @@ def analyze_run(store, task_ids, bootstrap, *, plots=True):
         original_fail = n - original_pass
         initial_gap = sum(scores[t, method, 0]["base_status"] == "pass" and not original[t]
                           for t in task_ids)
+        public_errors = [t for t in task_ids if scores[t, method, 0]["base_status"] != "pass"]
         base_checks = 0
         for round_index in range(ROUNDS + 1):
             current = [scores[t, method, round_index] for t in task_ids]
@@ -93,7 +94,14 @@ def analyze_run(store, task_ids, bootstrap, *, plots=True):
             incremental = [call for call in calls if call["method"] == method
                            and 0 < call["round"] <= round_index]
             base_checks += sum(candidate["base_checks"] for candidate in current)
+            repaired = sum(scores[t, method, round_index]["strict_pass"] for t in public_errors)
             row = {
+                "initial_base_fail_count": len(public_errors),
+                "base_fail_strict_fix_count": repaired,
+                "base_fail_strict_fix_rate": _rate(repaired, len(public_errors)),
+                "first_review_no_change_count": sum(
+                    scores[t, method, 1].get("stop_reason") == "no_change" for t in task_ids
+                ) if method == "M1" and round_index else 0,
                 "method": method, "round": round_index, "n_tasks": n,
                 "strict_pass_count": strict_count, "strict_accuracy": strict_count / n,
                 "base_pass_count": base_count, "base_accuracy": base_count / n,

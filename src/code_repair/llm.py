@@ -26,6 +26,14 @@ def extract_code(text: str, entry_point: str) -> Candidate:
             if index == 0:
                 fallback = Candidate(source, getattr(exc, "msg", str(exc)))
             continue
+        if entry_point == "<stdin>" and tree.body:
+            return Candidate(source)
+        if entry_point.startswith("Solution."):
+            method = entry_point.split(".")[1]
+            if any(isinstance(node, ast.ClassDef) and node.name == "Solution"
+                   and any(isinstance(item, ast.FunctionDef) and item.name == method for item in node.body)
+                   for node in tree.body):
+                return Candidate(source)
         if any(isinstance(node, ast.FunctionDef) and node.name == entry_point for node in tree.body):
             return Candidate(source)
         if index == 0:

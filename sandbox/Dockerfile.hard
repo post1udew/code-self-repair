@@ -1,0 +1,9 @@
+ARG BASE_IMAGE=code-self-repair-sandbox:0.1.0
+FROM ${BASE_IMAGE} AS dependencies
+USER root
+COPY sandbox/hard-requirements.txt /tmp/
+RUN python -m pip install --no-cache-dir -r /tmp/hard-requirements.txt
+FROM dependencies AS runtime
+COPY src/ /opt/repair/
+ENV PYTHONPATH=/opt/repair TF_NUM_INTRAOP_THREADS=1 TF_NUM_INTEROP_THREADS=1
+USER 65532:65532

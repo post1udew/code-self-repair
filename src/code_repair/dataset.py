@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
+from code_repair import hard
 from code_repair.schema import Task
 from code_repair.store import read_json, write_json
 
@@ -124,6 +125,11 @@ def prepare(problems: dict, splits: dict, seed: int, directory: Path, worker, *,
 
 def load_manifest(directory: Path) -> dict:
     manifest = read_json(directory / "manifest.json")
+    name = manifest.get("benchmark")
+    if name in hard.VERSIONS:
+        if manifest["version"] != hard.VERSIONS[name] or manifest["dataset_sha256"] != hard.release_hash(name):
+            raise ValueError("Hard benchmark release mismatch")
+        return manifest
     release = BENCHMARKS[manifest.get("benchmark", "mbpp")]
     if (
         manifest["dataset_sha256"] != release.sha256
@@ -138,6 +144,10 @@ def prepared_task_ids(manifest: dict, split: str) -> list[str]:
     if split != "all":
         return manifest["splits"][split]
     ids = sorted({task_id for tasks in manifest["splits"].values() for task_id in tasks})
+    if manifest.get("benchmark") in hard.VERSIONS:
+        if len(ids) != manifest["size"]:
+            raise ValueError("Incomplete hard benchmark")
+        return ids
     release = BENCHMARKS[manifest.get("benchmark", "mbpp")]
     if len(ids) != release.size:
         raise ValueError(f"The prepared data does not contain all {release.size} {release.label} tasks.")

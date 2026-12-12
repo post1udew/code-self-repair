@@ -1,0 +1,28 @@
+{
+  "split_seed": 2026,
+  "seed": 7107,
+  "rounds": 2,
+  "model": {
+    "name": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "precision": "bfloat16",
+    "base_url": "http://127.0.0.1:8107/v1",
+    "request_timeout_seconds": 120,
+    "code_tokens": 1536,
+    "review_tokens": 256,
+    "sampling_temperature": 0.7,
+    "sampling_top_p": 0.8
+  },
+  "sandbox": {
+    "image": "repair-hard:v1",
+    "cpus": 2,
+    "memory_mb": 2048,
+    "pids_limit": 64,
+    "candidate_timeout_seconds": 150,
+    "prepare_timeout_seconds": 1800
+  },
+  "bootstrap": {
+    "seed": 2026,
+    "replicates": 10000
+  }
+}
