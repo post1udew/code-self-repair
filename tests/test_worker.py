@@ -13,6 +13,15 @@ from code_repair.values import decode, encode
 
 
 class WorkerTests(unittest.TestCase):
+    def test_load_failure_does_not_claim_a_test_was_called(self):
+        modules = {"evalplus.eval._special_oracle": SimpleNamespace(MBPP_OUTPUT_NOT_NONE_TASKS=[])}
+        failure = {"stage": "module_load", "exception": "AssertionError"}
+        scope = {"inputs": [[99]], "expected": [101], "entry_point": "f"}
+        with patch.dict(sys.modules, modules), patch.object(worker, "check_scope", return_value=("fail", [])), \
+                patch.object(worker, "replay_failure", return_value=failure):
+            result = worker.base({"case": scope, "code": "assert False"})
+        self.assertEqual(result["feedback"], failure)
+
     def test_humaneval_uses_its_oracle_for_prepare_and_score(self):
         problem = {
             "task_id": "HumanEval/32",

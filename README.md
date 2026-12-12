@@ -9,6 +9,8 @@
 | M1 Self-Refine | 用模型评语指导修订，评语为 `NO_CHANGE` 时停止。修订阶段只使用题面和该组自己的轨迹 |
 | M2 Self-Debugging | 用首个 base 失败用例的诊断指导修订。通过 base 后停止 |
 
+[已有实验的逐题审计、方法定位和后续对照设计](RESEARCH.md)
+
 ## 高难度实验
 
 两款模型分别跑 LiveCodeBench release_v6 全部 Medium 和 BigCodeBench-Hard v0.1.4 Instruct 全部 148 题。每套按种子 2026 留出 20 道开发题。先跑 dev，再跑 eval，两个目录合计覆盖全量。四组共享初稿，每组最多修订两轮。另报初稿公开测试失败的题数、其中严格修好的比例及首次自审停止数。

@@ -145,6 +145,8 @@ def replay_in_child(code, entry_point, inputs, limits, directory, response):
         if current is not None and current < len(inputs) - 1:
             message = bounded_text(f"Replay stopped before the reported failing case: {message}")
         diagnostic = {"exception": message}
+    if current is None:
+        diagnostic["stage"] = "module_load"
     response.value = json_text(diagnostic).encode("utf-8")
 
 
@@ -182,7 +184,10 @@ def replay_failure(code: str, scope: dict, index: int) -> dict:
         diagnostic = {}
     for field in ("actual", "exception"):
         if isinstance(diagnostic, dict) and isinstance(diagnostic.get(field), str):
-            return {field: bounded_text(diagnostic[field])}
+            result = {field: bounded_text(diagnostic[field])}
+            if diagnostic.get("stage") == "module_load":
+                result["stage"] = "module_load"
+            return result
     return {"exception": "Diagnostic replay ended before a result was available."}
 
 
@@ -198,11 +203,13 @@ def base(payload: dict) -> dict:
             expected = feedback_repr(decode(scope["expected"][index]))
             if scope.get("benchmark", "mbpp") == "mbpp" and scope["entry_point"] in MBPP_OUTPUT_NOT_NONE_TASKS:
                 expected += " (the oracle compares a boolean return directly or checks for a non-None result)"
-            feedback = {
-                "input": feedback_repr(decode(scope["inputs"][index])),
-                "expected": expected,
-                **replay_failure(code, scope, index),
-            }
+            feedback = replay_failure(code, scope, index)
+            if feedback.get("stage") != "module_load":
+                feedback = {
+                    "input": feedback_repr(decode(scope["inputs"][index])),
+                    "expected": expected,
+                    **feedback,
+                }
     return {"status": status, "feedback": feedback}
 
 
