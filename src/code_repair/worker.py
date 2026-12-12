@@ -255,7 +255,7 @@ def main() -> None:
     operations = {"prepare": prepare, "base": base, "score": score}
     with quiet_stdio():
         scope = payload.get("case", payload.get("base", {}))
-        if scope.get("benchmark") in ("livecodebench", "bigcodebench-hard"):
+        if scope.get("benchmark") in ("livecodebench", "bigcodebench-hard", "mbpp-original"):
             from code_repair.hard_worker import run
 
             response = run(payload)

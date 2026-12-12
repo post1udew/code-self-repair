@@ -1,0 +1,22 @@
+{
+  "seed": 7107,
+  "model": {
+    "name": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+    "precision": "bfloat16",
+    "base_url": "http://127.0.0.1:8119/v1",
+    "request_timeout_seconds": 240,
+    "code_tokens": 1536
+  },
+  "sandbox": {
+    "image": "repair-mbpp:paper-v1",
+    "cpus": 2,
+    "memory_mb": 2048,
+    "prepare_memory_mb": 8192,
+    "oversized_mbpp_score_memory_mb": 20480,
+    "oversized_mbpp_score_timeout_seconds": 600,
+    "pids_limit": 64,
+    "candidate_timeout_seconds": 150,
+    "prepare_timeout_seconds": 1800
+  }
+}

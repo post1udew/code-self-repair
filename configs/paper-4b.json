@@ -1,0 +1,19 @@
+{
+  "seed": 7107,
+  "model": {
+    "name": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "precision": "bfloat16",
+    "base_url": "http://127.0.0.1:8119/v1",
+    "request_timeout_seconds": 240,
+    "code_tokens": 1536
+  },
+  "sandbox": {
+    "image": "repair-mbpp:paper-v1",
+    "cpus": 2,
+    "memory_mb": 2048,
+    "pids_limit": 64,
+    "candidate_timeout_seconds": 150,
+    "prepare_timeout_seconds": 1800
+  }
+}

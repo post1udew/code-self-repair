@@ -48,10 +48,10 @@ class ChatClient:
         self.timeout = settings["request_timeout_seconds"]
         self.api_key = os.environ.get("CODE_REPAIR_API_KEY")
 
-    def complete(self, prompt: str, *, max_tokens: int, temperature: float, top_p: float, seed: int) -> Reply:
+    def complete(self, prompt: str | list[dict], *, max_tokens: int, temperature: float, top_p: float, seed: int) -> Reply:
         payload = {
             "model": self.model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": prompt if isinstance(prompt, list) else [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
             "temperature": temperature,
             "top_p": top_p,

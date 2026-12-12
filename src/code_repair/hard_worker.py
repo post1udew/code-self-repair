@@ -104,7 +104,14 @@ def execute(code, scope, tests, directory, response):
     os.chdir(directory)
     os.environ.update(HOME=directory, MPLBACKEND="Agg", NUMBA_CACHE_DIR=directory)
     try:
-        failure = big(code, scope) if scope["benchmark"] == BIG else live(code, scope, tests)
+        if scope["benchmark"] == "mbpp-original":
+            from code_repair.reproduce import assertions
+
+            failure = assertions(code, scope)
+        elif scope["benchmark"] == BIG:
+            failure = big(code, scope)
+        else:
+            failure = live(code, scope, tests)
     except BaseException as error:
         failure = {"exception": repr(error)[:700]}
     response.value = json.dumps(failure).encode()
