@@ -1,0 +1,993 @@
+{
+  "4b": {
+    "engineering_eval": {
+      "excluded_eval": [
+        "BigCodeBench/1012",
+        "BigCodeBench/1020",
+        "BigCodeBench/177",
+        "BigCodeBench/417",
+        "BigCodeBench/418",
+        "BigCodeBench/461",
+        "BigCodeBench/511",
+        "BigCodeBench/590",
+        "BigCodeBench/593",
+        "BigCodeBench/655"
+      ],
+      "first_diagnostics": {
+        "   assert_numpy_array_equal(\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/_testing/asserters.py\", line 690, in assert_numpy_array_equal\n    _raise(left, right, err_msg)\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/_testing/asserters.py\", line 684, in _raise\n    raise_assert_detail(obj, msg, left, right, index_values=index_values)\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/_testing/asserters.py\", line 614, in raise_assert_detail\n    raise AssertionError(msg)\nAssertionError": 1,
+        "/python3.12/unittest/mock.py\", line 1390, in patched\n    return func(*newargs, **newkeywargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<tests>\", line 24, in test_case_1\n  File \"<solution>\", line 51, in task_func\n  File \"/usr/lib/python3.12/subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process": 1,
+        "Candidate process exited early": 1,
+        "SyntaxError(\"cannot assign to subscript here. Maybe you meant '==' instead of '='?\", ('<solution>', 39, 41, '        thread = Thread(target=lambda": 1,
+        "SyntaxError('keyword argument repeated": 1,
+        "Traceback (most recent call last)": 45,
+        "^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/urllib/request.py\", line 344, in full_url\n    self._parse()\n  File \"/usr/lib/python3.12/urllib/request.py\", line 373, in _parse\n    raise ValueError(\"unknown url type": 1,
+        "^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/indexing.py\", line 1431, in _getitem_axis\n    return self._get_label(key, axis=axis)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/indexing.py\", line 1381, in _get_label\n    return self.obj.xs(label, axis=axis)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/generic.py\", line 4301, in xs\n    loc = index.get_loc(key)\n          ^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/indexes/base.py\", line 3812, in get_loc\n    raise KeyError(key) from err\nKeyError": 1,
+        "arn/utils/validation.py\", line 3041, in validate_data\n    out = check_array(X, input_name=\"X\", **check_params)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/sklearn/utils/validation.py\", line 1031, in check_array\n    array = _asarray_with_order(array, order=order, dtype=dtype, xp=xp)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/sklearn/utils/_array_api.py\", line 976, in _asarray_with_order\n    array = numpy.asarray(array, order=order, dtype=dtype)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError": 1,
+        "ges/pandas/core/generic.py\", line 2417, in to_excel\n    formatter.write(\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/io/formats/excel.py\", line 943, in write\n    writer = ExcelWriter(\n             ^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/io/excel/_base.py\", line 1140, in __new__\n    raise ValueError(f\"No engine for filetype": 1,
+        "s._libs.hashtable.PyObjectHashTable.get_item\n  File \"pandas/_libs/hashtable_class_helper.pxi\", line 7089, in pandas._libs.hashtable.PyObjectHashTable.get_item\nKeyError": 1
+      },
+      "identical_replies_to_repeats": 6,
+      "initial_errors": 91,
+      "initial_top_level_asserts": 0,
+      "methods": {
+        "B0": {
+          "fixes": 0,
+          "public_to_public": 0,
+          "public_to_strict": 0,
+          "regressions": 0
+        },
+        "B1": {
+          "fixes": 4,
+          "public_to_public": 8,
+          "public_to_strict": 4,
+          "regressions": 0
+        },
+        "M1": {
+          "fixes": 0,
+          "public_to_public": 3,
+          "public_to_strict": 0,
+          "regressions": 2
+        },
+        "M2": {
+          "fixes": 3,
+          "public_to_public": 11,
+          "public_to_strict": 3,
+          "regressions": 0
+        }
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "n": 118,
+      "paired_exact_mcnemar": {
+        "B1-B0": {
+          "losses": 0,
+          "p_raw": 0.125,
+          "wins": 4
+        },
+        "B1-M2": {
+          "losses": 2,
+          "p_raw": 1.0,
+          "wins": 3
+        },
+        "M2-M1": {
+          "losses": 0,
+          "p_raw": 0.0625,
+          "wins": 5
+        }
+      },
+      "passed_methods_by_id": {
+        "BigCodeBench/100": [],
+        "BigCodeBench/1003": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/1004": [],
+        "BigCodeBench/1006": [],
+        "BigCodeBench/1019": [],
+        "BigCodeBench/1022": [],
+        "BigCodeBench/1039": [],
+        "BigCodeBench/1040": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/1042": [],
+        "BigCodeBench/1053": [],
+        "BigCodeBench/1057": [],
+        "BigCodeBench/1077": [],
+        "BigCodeBench/108": [],
+        "BigCodeBench/1085": [],
+        "BigCodeBench/1124": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/1129": [],
+        "BigCodeBench/120": [],
+        "BigCodeBench/124": [],
+        "BigCodeBench/129": [],
+        "BigCodeBench/13": [],
+        "BigCodeBench/139": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/147": [],
+        "BigCodeBench/15": [],
+        "BigCodeBench/161": [],
+        "BigCodeBench/162": [],
+        "BigCodeBench/17": [],
+        "BigCodeBench/184": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/187": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/19": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/199": [],
+        "BigCodeBench/208": [],
+        "BigCodeBench/211": [],
+        "BigCodeBench/214": [],
+        "BigCodeBench/227": [],
+        "BigCodeBench/239": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/241": [],
+        "BigCodeBench/267": [],
+        "BigCodeBench/273": [],
+        "BigCodeBench/274": [],
+        "BigCodeBench/287": [],
+        "BigCodeBench/308": [],
+        "BigCodeBench/310": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/313": [
+          "B0",
+          "B1",
+          "M2"
+        ],
+        "BigCodeBench/324": [],
+        "BigCodeBench/326": [],
+        "BigCodeBench/346": [],
+        "BigCodeBench/360": [],
+        "BigCodeBench/367": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/368": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/37": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/374": [],
+        "BigCodeBench/399": [],
+        "BigCodeBench/401": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/409": [],
+        "BigCodeBench/424": [],
+        "BigCodeBench/443": [],
+        "BigCodeBench/445": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/454": [],
+        "BigCodeBench/458": [],
+        "BigCodeBench/477": [],
+        "BigCodeBench/492": [],
+        "BigCodeBench/501": [],
+        "BigCodeBench/502": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/509": [],
+        "BigCodeBench/513": [],
+        "BigCodeBench/526": [],
+        "BigCodeBench/528": [],
+        "BigCodeBench/530": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/560": [],
+        "BigCodeBench/567": [],
+        "BigCodeBench/574": [],
+        "BigCodeBench/579": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/582": [],
+        "BigCodeBench/583": [],
+        "BigCodeBench/587": [
+          "B1",
+          "M2"
+        ],
+        "BigCodeBench/592": [],
+        "BigCodeBench/594": [],
+        "BigCodeBench/636": [],
+        "BigCodeBench/637": [
+          "B1"
+        ],
+        "BigCodeBench/654": [],
+        "BigCodeBench/657": [],
+        "BigCodeBench/678": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/723": [],
+        "BigCodeBench/752": [],
+        "BigCodeBench/760": [],
+        "BigCodeBench/763": [
+          "B1"
+        ],
+        "BigCodeBench/765": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/771": [],
+        "BigCodeBench/777": [
+          "B1"
+        ],
+        "BigCodeBench/800": [],
+        "BigCodeBench/82": [],
+        "BigCodeBench/826": [
+          "M2"
+        ],
+        "BigCodeBench/845": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/857": [],
+        "BigCodeBench/865": [],
+        "BigCodeBench/870": [],
+        "BigCodeBench/879": [],
+        "BigCodeBench/89": [],
+        "BigCodeBench/897": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/906": [],
+        "BigCodeBench/914": [],
+        "BigCodeBench/915": [],
+        "BigCodeBench/916": [],
+        "BigCodeBench/917": [],
+        "BigCodeBench/92": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/928": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/93": [],
+        "BigCodeBench/942": [
+          "M2"
+        ],
+        "BigCodeBench/952": [],
+        "BigCodeBench/955": [],
+        "BigCodeBench/963": [],
+        "BigCodeBench/964": [],
+        "BigCodeBench/969": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/971": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/985": [],
+        "BigCodeBench/990": [
+          "B0",
+          "B1",
+          "M2"
+        ],
+        "BigCodeBench/998": [],
+        "BigCodeBench/999": []
+      },
+      "public_errors": 55,
+      "repeated_requests": 7,
+      "review_flags_on_correct": 8,
+      "review_flags_on_errors": 44,
+      "run": "4b-bigcodebench-hard-eval",
+      "truncated_first_reviews": 50
+    },
+    "mbpp_validation": {
+      "cost_including_initial": {
+        "direct": {
+          "calls": 20,
+          "load_diagnostics": 0,
+          "output_tokens": 3884,
+          "repair_requests": 0,
+          "truncated": 0
+        },
+        "explain": {
+          "calls": 180,
+          "load_diagnostics": 23,
+          "output_tokens": 69825,
+          "repair_requests": 66,
+          "truncated": 0
+        },
+        "refine": {
+          "calls": 140,
+          "load_diagnostics": 0,
+          "output_tokens": 56658,
+          "repair_requests": 0,
+          "truncated": 6
+        },
+        "resample": {
+          "calls": 35,
+          "load_diagnostics": 0,
+          "output_tokens": 7279,
+          "repair_requests": 0,
+          "truncated": 0
+        },
+        "simple": {
+          "calls": 93,
+          "load_diagnostics": 0,
+          "output_tokens": 28689,
+          "repair_requests": 58,
+          "truncated": 0
+        },
+        "unit": {
+          "calls": 92,
+          "load_diagnostics": 33,
+          "output_tokens": 22307,
+          "repair_requests": 57,
+          "truncated": 0
+        }
+      },
+      "dataset_sha256": "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f",
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "passed_methods_by_id": {
+        "511": [
+          "refine",
+          "simple",
+          "explain"
+        ],
+        "512": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "513": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "514": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "515": [],
+        "516": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "517": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "518": [
+          "direct",
+          "resample",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "519": [],
+        "520": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "521": [],
+        "522": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "523": [],
+        "524": [],
+        "525": [],
+        "526": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "527": [
+          "simple"
+        ],
+        "528": [
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "529": [
+          "resample",
+          "refine",
+          "simple",
+          "unit"
+        ],
+        "530": []
+      },
+      "passes": {
+        "direct": 9,
+        "explain": 11,
+        "refine": 10,
+        "resample": 10,
+        "simple": 13,
+        "unit": 11
+      },
+      "physical_calls": 460
+    }
+  },
+  "7b": {
+    "engineering_eval": {
+      "excluded_eval": [
+        "BigCodeBench/1012",
+        "BigCodeBench/1020",
+        "BigCodeBench/177",
+        "BigCodeBench/417",
+        "BigCodeBench/418",
+        "BigCodeBench/461",
+        "BigCodeBench/511",
+        "BigCodeBench/590",
+        "BigCodeBench/593",
+        "BigCodeBench/655"
+      ],
+      "first_diagnostics": {
+        "/python3.12/site-packages/matplotlib/axis.py\", line 1902, in update_units\n    default = self._converter.default_units(data, self)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/matplotlib/category.py\", line 106, in default_units\n    axis.set_units(UnitData(data))\n                   ^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/matplotlib/category.py\", line 182, in __init__\n    self.update(data)\n  File \"/opt/scoring/lib/python3.12/site-packages/matplotlib/category.py\", line 215, in update\n    for val in OrderedDict.fromkeys(data)": 1,
+        "AttributeError(\"'GcmMode' object has no attribute 'tag'\")": 1,
+        "File \"/usr/lib/python3.12/unittest/mock.py\", line 1390, in patched\n    return func(*newargs, **newkeywargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<tests>\", line 18, in test_ocr_and_comment_extraction_fail\n  File \"<solution>\", line 11, in task_func\n  File \"/usr/lib/python3.12/unittest/mock.py\", line 1134, in __call__\n    return self._mock_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/unittest/mock.py\", line 1138, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/unittest/mock.py\", line 1193, in _execute_mock_call\n    raise effect\nException\n": 1,
+        "Suite timed out": 1,
+        "Traceback (most recent call last)": 39,
+        "arn/utils/validation.py\", line 3041, in validate_data\n    out = check_array(X, input_name=\"X\", **check_params)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/sklearn/utils/validation.py\", line 1031, in check_array\n    array = _asarray_with_order(array, order=order, dtype=dtype, xp=xp)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/sklearn/utils/_array_api.py\", line 976, in _asarray_with_order\n    array = numpy.asarray(array, order=order, dtype=dtype)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError": 1,
+        "as._libs.hashtable.PyObjectHashTable.get_item\n  File \"pandas/_libs/hashtable_class_helper.pxi\", line 7089, in pandas._libs.hashtable.PyObjectHashTable.get_item\nKeyError": 2,
+        "gr = ndarray_to_mgr(\n          ^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 319, in ndarray_to_mgr\n    values = _prep_ndarraylike(values, copy=copy_on_sanitize)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 582, in _prep_ndarraylike\n    return _ensure_2d(values)\n           ^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 592, in _ensure_2d\n    raise ValueError(f\"Must pass 2-d input. shape={values.shape}\")\nValueError": 1,
+        "ile \"<tests>\", line 12, in test_exception_handling\n  File \"<solution>\", line 14, in task_func\n  File \"/usr/lib/python3.12/subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process": 1,
+        "lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 520, in nested_data_to_arrays\n    arrays, columns = to_arrays(data, columns, dtype=dtype)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 845, in to_arrays\n    content, columns = _finalize_columns_and_data(arr, columns, dtype)\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 942, in _finalize_columns_and_data\n    raise ValueError(err) from err\nValueError": 1,
+        "ocessError(retcode, process.args,\nsubprocess.CalledProcessError": 1,
+        "pt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 503, in dict_to_mgr\n    return arrays_to_mgr(arrays, columns, index, dtype=dtype, typ=typ, consolidate=copy)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 114, in arrays_to_mgr\n    index = _extract_index(arrays)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/scoring/lib/python3.12/site-packages/pandas/core/internals/construction.py\", line 677, in _extract_index\n    raise ValueError(\"All arrays must be of the same length\")\nValueError": 1
+      },
+      "identical_replies_to_repeats": 30,
+      "initial_errors": 95,
+      "initial_top_level_asserts": 0,
+      "methods": {
+        "B0": {
+          "fixes": 0,
+          "public_to_public": 0,
+          "public_to_strict": 0,
+          "regressions": 0
+        },
+        "B1": {
+          "fixes": 2,
+          "public_to_public": 8,
+          "public_to_strict": 2,
+          "regressions": 0
+        },
+        "M1": {
+          "fixes": 0,
+          "public_to_public": 0,
+          "public_to_strict": 0,
+          "regressions": 0
+        },
+        "M2": {
+          "fixes": 1,
+          "public_to_public": 4,
+          "public_to_strict": 1,
+          "regressions": 0
+        }
+      },
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "n": 118,
+      "paired_exact_mcnemar": {
+        "B1-B0": {
+          "losses": 0,
+          "p_raw": 0.5,
+          "wins": 2
+        },
+        "B1-M2": {
+          "losses": 1,
+          "p_raw": 1.0,
+          "wins": 2
+        },
+        "M2-M1": {
+          "losses": 0,
+          "p_raw": 1.0,
+          "wins": 1
+        }
+      },
+      "passed_methods_by_id": {
+        "BigCodeBench/100": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/1003": [],
+        "BigCodeBench/1004": [],
+        "BigCodeBench/1006": [],
+        "BigCodeBench/1019": [],
+        "BigCodeBench/1022": [],
+        "BigCodeBench/1039": [],
+        "BigCodeBench/1040": [],
+        "BigCodeBench/1042": [],
+        "BigCodeBench/1053": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/1057": [],
+        "BigCodeBench/1077": [],
+        "BigCodeBench/108": [],
+        "BigCodeBench/1085": [],
+        "BigCodeBench/1124": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/1129": [],
+        "BigCodeBench/120": [],
+        "BigCodeBench/124": [],
+        "BigCodeBench/129": [],
+        "BigCodeBench/13": [],
+        "BigCodeBench/139": [],
+        "BigCodeBench/147": [],
+        "BigCodeBench/15": [],
+        "BigCodeBench/161": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/162": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/17": [],
+        "BigCodeBench/184": [
+          "B1"
+        ],
+        "BigCodeBench/187": [],
+        "BigCodeBench/19": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/199": [],
+        "BigCodeBench/208": [],
+        "BigCodeBench/211": [],
+        "BigCodeBench/214": [],
+        "BigCodeBench/227": [],
+        "BigCodeBench/239": [],
+        "BigCodeBench/241": [],
+        "BigCodeBench/267": [],
+        "BigCodeBench/273": [],
+        "BigCodeBench/274": [],
+        "BigCodeBench/287": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/308": [],
+        "BigCodeBench/310": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/313": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/324": [],
+        "BigCodeBench/326": [],
+        "BigCodeBench/346": [],
+        "BigCodeBench/360": [],
+        "BigCodeBench/367": [],
+        "BigCodeBench/368": [],
+        "BigCodeBench/37": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/374": [],
+        "BigCodeBench/399": [],
+        "BigCodeBench/401": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/409": [],
+        "BigCodeBench/424": [],
+        "BigCodeBench/443": [],
+        "BigCodeBench/445": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/454": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/458": [],
+        "BigCodeBench/477": [],
+        "BigCodeBench/492": [],
+        "BigCodeBench/501": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/502": [],
+        "BigCodeBench/509": [],
+        "BigCodeBench/513": [],
+        "BigCodeBench/526": [],
+        "BigCodeBench/528": [],
+        "BigCodeBench/530": [],
+        "BigCodeBench/560": [],
+        "BigCodeBench/567": [],
+        "BigCodeBench/574": [],
+        "BigCodeBench/579": [],
+        "BigCodeBench/582": [],
+        "BigCodeBench/583": [],
+        "BigCodeBench/587": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/592": [],
+        "BigCodeBench/594": [],
+        "BigCodeBench/636": [],
+        "BigCodeBench/637": [],
+        "BigCodeBench/654": [],
+        "BigCodeBench/657": [],
+        "BigCodeBench/678": [],
+        "BigCodeBench/723": [],
+        "BigCodeBench/752": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/760": [],
+        "BigCodeBench/763": [],
+        "BigCodeBench/765": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/771": [],
+        "BigCodeBench/777": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/800": [],
+        "BigCodeBench/82": [],
+        "BigCodeBench/826": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/845": [],
+        "BigCodeBench/857": [],
+        "BigCodeBench/865": [],
+        "BigCodeBench/870": [],
+        "BigCodeBench/879": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/89": [],
+        "BigCodeBench/897": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/906": [],
+        "BigCodeBench/914": [],
+        "BigCodeBench/915": [],
+        "BigCodeBench/916": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/917": [],
+        "BigCodeBench/92": [],
+        "BigCodeBench/928": [
+          "B0",
+          "B1",
+          "M1",
+          "M2"
+        ],
+        "BigCodeBench/93": [],
+        "BigCodeBench/942": [
+          "M2"
+        ],
+        "BigCodeBench/952": [],
+        "BigCodeBench/955": [],
+        "BigCodeBench/963": [],
+        "BigCodeBench/964": [],
+        "BigCodeBench/969": [],
+        "BigCodeBench/971": [],
+        "BigCodeBench/985": [],
+        "BigCodeBench/990": [
+          "B1"
+        ],
+        "BigCodeBench/998": [],
+        "BigCodeBench/999": []
+      },
+      "public_errors": 51,
+      "repeated_requests": 32,
+      "review_flags_on_correct": 0,
+      "review_flags_on_errors": 0,
+      "run": "7b-bigcodebench-hard-eval",
+      "truncated_first_reviews": 0
+    },
+    "mbpp_validation": {
+      "cost_including_initial": {
+        "direct": {
+          "calls": 20,
+          "load_diagnostics": 0,
+          "output_tokens": 5208,
+          "repair_requests": 0,
+          "truncated": 0
+        },
+        "explain": {
+          "calls": 170,
+          "load_diagnostics": 43,
+          "output_tokens": 47445,
+          "repair_requests": 61,
+          "truncated": 0
+        },
+        "refine": {
+          "calls": 140,
+          "load_diagnostics": 0,
+          "output_tokens": 29557,
+          "repair_requests": 0,
+          "truncated": 0
+        },
+        "resample": {
+          "calls": 33,
+          "load_diagnostics": 0,
+          "output_tokens": 8437,
+          "repair_requests": 0,
+          "truncated": 0
+        },
+        "simple": {
+          "calls": 95,
+          "load_diagnostics": 0,
+          "output_tokens": 21413,
+          "repair_requests": 61,
+          "truncated": 0
+        },
+        "unit": {
+          "calls": 103,
+          "load_diagnostics": 52,
+          "output_tokens": 23356,
+          "repair_requests": 70,
+          "truncated": 0
+        }
+      },
+      "dataset_sha256": "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "passed_methods_by_id": {
+        "511": [],
+        "512": [
+          "simple",
+          "explain"
+        ],
+        "513": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "514": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "515": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "516": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "517": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "518": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "519": [],
+        "520": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "521": [],
+        "522": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "523": [],
+        "524": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "525": [],
+        "526": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "527": [
+          "direct",
+          "resample",
+          "refine",
+          "simple",
+          "unit",
+          "explain"
+        ],
+        "528": [],
+        "529": [],
+        "530": [
+          "resample"
+        ]
+      },
+      "passes": {
+        "direct": 11,
+        "explain": 12,
+        "refine": 11,
+        "resample": 12,
+        "simple": 12,
+        "unit": 11
+      },
+      "physical_calls": 461
+    }
+  }
+}

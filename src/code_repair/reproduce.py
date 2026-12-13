@@ -60,7 +60,7 @@ def code_from(reply):
     return (blocks[0] if blocks else reply).strip()
 
 
-def trajectory(method, messages, initial, ask, check):
+def trajectory(method, messages, initial, ask, check, *, legacy_feedback=False):
     """Only the public oracle is accessible during generation."""
     history = [*messages, {"role": "assistant", "content": initial}]
     current = code_from(initial)
@@ -99,7 +99,11 @@ def trajectory(method, messages, initial, ask, check):
             request = "The solution is incorrect. Supply corrected Python code."
         else:
             details = json.dumps(result["feedback"] or result["status"], ensure_ascii=False)
-            request = f"The supplied test failed.\n{messages[1]['content'].splitlines()[-1]}\n{details}\nReturn corrected Python code."
+            stage = (result["feedback"] or {}).get("stage")
+            if not legacy_feedback and stage == "module_load":
+                request = f"Loading the program or test setup failed before the test ran.\n{details}\nReturn corrected Python code."
+            else:
+                request = f"The supplied test failed.\n{messages[1]['content'].splitlines()[-1]}\n{details}\nReturn corrected Python code."
         candidate = code_from(follow(request, turn, "verify" if passed else "repair"))
         if passed:
             return candidate if check(candidate)["status"] == "pass" else current

@@ -38,6 +38,15 @@ class PaperTests(unittest.TestCase):
         self.assertEqual([len(r[0]) for r in self.calls], [4, 6, 8, 10, 12, 14])
         self.assertTrue(all(r[3] == 0.7 for r in self.calls))
 
+    def test_load_error_does_not_report_a_test_failure(self):
+        def check(code):
+            return {"status": "fail", "feedback": {"stage": "module_load", "exception": "SyntaxError"}}
+
+        trajectory("unit", self.messages, "bad", self.ask, check)
+        instruction = self.calls[0][0][-1]["content"]
+        self.assertIn("before the test ran", instruction)
+        self.assertNotIn("supplied test failed", instruction)
+
     def test_assertion_diagnostics(self):
         scope = {"setup": "x = f(0)", "tests": ["assert f(x)==3"]}
         self.assertEqual(assertions("def f(x): return x+1", scope)["actual"], "2")
