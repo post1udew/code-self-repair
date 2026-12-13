@@ -1,6 +1,7 @@
 import unittest
+from types import SimpleNamespace
 
-from code_repair.reproduce import assertions, initial_messages, trajectory
+from code_repair.reproduce import final_answer, assertions, initial_messages, trajectory
 
 
 class PaperTests(unittest.TestCase):
@@ -14,6 +15,16 @@ class PaperTests(unittest.TestCase):
 
     def check(self, code):
         return {"status": "pass" if code == "good" else "fail", "feedback": {"actual": 17}}
+
+    def test_thinking_boundary(self):
+        reply = SimpleNamespace(text="draft</think> final", finish_reason="stop")
+        self.assertEqual(final_answer(reply, True), "final")
+        self.assertEqual(final_answer(reply, False), reply.text)
+        reply.text = "incomplete"
+        with self.assertRaises(ValueError):
+            final_answer(reply, True)
+        reply.finish_reason = "length"
+        self.assertEqual(final_answer(reply, True), "")
 
     def test_success_falls_back_once(self):
         self.assertEqual(trajectory("unit", self.messages, "good", self.ask, self.check), "good")

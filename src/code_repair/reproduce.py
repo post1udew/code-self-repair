@@ -2,6 +2,9 @@
 import argparse
 import ast
 import json
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
@@ -49,10 +52,19 @@ def assertions(code, scope):
 def initial_messages(task):
     return [
         {"role": "system", "content": "You are a Python programming expert. When solving or revising, "
-         "respond only with a complete Python program in one Python code block. "
+         "respond only with a complete Python program in one Python code block. Omit test calls and examples. "
          "For requested reviews or explanations, give concise prose."},
         {"role": "user", "content": f"Solve this Python task:\n{task['text']}\n{task['test_list'][0]}"},
     ]
+
+
+def final_answer(reply, thinking):
+    if not thinking:
+        return reply.text
+    _, separator, answer = reply.text.rpartition("</think>")
+    if not separator and reply.finish_reason != "length":
+        raise ValueError("Missing Thinking delimiter. Check the server chat template.")
+    return answer.strip() if separator else ""
 
 
 def code_from(reply):
@@ -125,11 +137,17 @@ def run_task(task, store, worker, client, model, seed):
         params = dict(max_tokens=model["code_tokens"], temperature=temperature,
                       top_p=1.0, seed=seed + key * 100 + turn)
         reply = client.complete(history, **params)
+        if reply.model != model["name"]:
+            raise ValueError("Unexpected model served")
+        answer = final_answer(reply, model.get("thinking", False))
+        record = asdict(reply)
+        record["text"] = answer
+        record["missing_answer"] = not answer
         store.put("calls", identity, dict(task_id=key, method=method, turn=turn, phase=phase,
-                                         messages=history, **params, **asdict(reply)))
+                                         messages=history, **params, **record))
         if reply.finish_reason == "length":
             print(f"Output limit: {identity}", flush=True)
-        return reply.text
+        return answer
 
     method = "direct"
     initial = ask(messages, 0, "generate", 0.0)
@@ -153,6 +171,27 @@ def assess(store, worker, task, code, *, public):
         raise ValueError("Invalid execution result")
     store.put(kind, identity, result)
     return result
+
+
+def generate_all(store, tasks, ids, worker, client, config):
+    def generate(key):
+        task = tasks[key]
+        visible = {"task_id": key, "text": task["text"], "test_setup_code": task.get("test_setup_code", ""),
+                   "test_list": task["test_list"][:1]}
+        # The parent holds the run lock. Each task owns disjoint keys and a private connection.
+        local = RunStore(store.path)
+        with closing(sqlite3.connect(store.path / "run.sqlite3", timeout=90)) as local.db:
+            run_task(visible, local, worker, client, config["model"], config["seed"])
+        return key
+
+    with ThreadPoolExecutor(max_workers=config.get("parallel_tasks", 1)) as pool:
+        jobs = [pool.submit(generate, key) for key in ids]
+        try:
+            for i, job in enumerate(as_completed(jobs), 1):
+                print(f"Frozen MBPP {job.result()} ({i}/{len(ids)})", flush=True)
+        finally:
+            for job in jobs:
+                job.cancel()
 
 
 def main():
@@ -182,12 +221,7 @@ def main():
             task = tasks[i]
             if assess(store, worker, task, task["code"], public=False)["status"] != "pass":
                 raise ValueError(f"Reference failed on MBPP {i}")
-        for i in ids:
-            task = tasks[i]
-            visible = {"task_id": i, "text": task["text"], "test_setup_code": task.get("test_setup_code", ""),
-                       "test_list": task["test_list"][:1]}
-            run_task(visible, store, worker, client, config["model"], config["seed"])
-            print(f"Frozen MBPP {i}", flush=True)
+        generate_all(store, tasks, ids, worker, client, config)
         write_jsonl(store.path / "calls.jsonl", store.records("calls"))
         counts = dict.fromkeys(METHODS, 0)
         for row in store.records("final"):
@@ -197,6 +231,8 @@ def main():
             if store.get("scored", *identity) is None:
                 store.put("scored", identity, {**row, "status": result["status"]})
         write_jsonl(store.path / "scored.jsonl", store.records("scored"))
+        if len(list(store.records("scored"))) != len(ids) * len(METHODS):
+            raise ValueError("Incomplete score grid")
         write_json(store.path / "summary.json", {"n": len(ids), "passes": counts})
 
 

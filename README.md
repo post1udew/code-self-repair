@@ -1,9 +1,12 @@
 # 基于自我反馈与执行反馈的代码自我修正
 
-**课程结题材料**　[实验结果与结论](REPORT.md) · [逐题数据](results/course.json) · [论文机制复现](PAPER.md)
+**正式实验**　[统一实验协议与运行方法](FINAL.md)
 
-主实验采用 BigCodeBench-Hard 的 118 道有效留出题，另用原版 MBPP 的 20 道验证题检查论文机制。下文保留早期实验与各基准运行方式。
+原版 MBPP 正式集 500 题，Qwen3-4B-Instruct-2507 与 Qwen3-4B-Thinking-2507 各自运行六种方法。两份完整评分文件通过核对后运行 `python -m code_repair.final_report` 生成汇报。结果文件为 FINAL_RESULTS.md。
 
+## 历史工程说明
+
+以下内容仅供维护早期代码，课程汇报使用上方统一协议。
 
 在 MBPP+ 上比较 Qwen3-4B 的直接生成、重采样、自我反馈和执行反馈。四组共享每题的一份初稿，最多修正两轮。仓库固定了 MBPP+ v0.2.0、EvalPlus 0.3.1、Qwen 模型 revision，以及互斥的 20 道开发题和 200 道正式题。 [MBPP+](https://github.com/evalplus/mbppplus_release/releases/tag/v0.2.0) · [EvalPlus](https://github.com/evalplus/evalplus/tree/v0.3.1) · [Qwen 模型](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)
 

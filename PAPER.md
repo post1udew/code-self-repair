@@ -1,3 +1,5 @@
+> 历史版本，已停用。当前实验见[统一协议](FINAL.md)。
+
 # 原版 MBPP 的机制复现
 
 先验证运行协议，旧项目的 EvalPlus 结果只作探索记录。新入口独立使用 Google Research 原版 MBPP 的 11–510 共 500 题。验证取 511–530。题面包含第一条断言，生成过程只允许反馈这一条。所有候选冻结后，执行三条断言判定最终通过。参考解预检在 Docker 内执行，测试夹具在程序定义后初始化。原始文件 SHA-256 固定为 ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f。[原始数据与划分](https://github.com/google-research/google-research/tree/master/mbpp)
