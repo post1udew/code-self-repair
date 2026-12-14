@@ -14,7 +14,7 @@ if curl -fsS "http://127.0.0.1:$port/v1/models" >/dev/null 2>&1; then exit 1; fi
 while ! nvidia-smi -i "$GPU" --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits |
     awk -F, '$1 < 100 && $2 == 0 { idle=1 } END { exit !idle }'; do sleep 60; done
 CUDA_VISIBLE_DEVICES="$GPU" "$VLLM" serve "$(realpath "$MODEL_DIR")" --served-model-name "$name" \
-    --dtype bfloat16 --host 127.0.0.1 --port "$port" --max-model-len 49152 --max-num-seqs 12 \
+    --dtype bfloat16 --host 127.0.0.1 --port "$port" --max-model-len 81920 --max-num-seqs 12 \
     --gpu-memory-utilization 0.87 --enforce-eager --generation-config vllm --disable-log-requests \
     > "runs/$1-server.log" 2>&1 &
 server=$!
