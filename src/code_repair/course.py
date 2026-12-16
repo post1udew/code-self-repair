@@ -5,7 +5,7 @@ from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 
-from code_repair import reproduce
+from code_repair import frozen, reproduce, self_refine
 from code_repair.audit import audit
 from code_repair.store import json_text, read_json, write_json
 
@@ -31,11 +31,13 @@ def replay(path, data, *, split, on_task=None):
     require(split in ("validation", "test"), "Unknown split")
     manifest = read_json(path / "manifest.json")
     require(sha256(data.read_bytes()).hexdigest() == manifest["dataset_sha256"], "MBPP changed")
-    protocol = Path(reproduce.__file__).read_bytes().replace(b"\r\n", b"\n")
-    digests = {sha256(data_bytes).hexdigest() for data_bytes in (protocol, protocol.replace(b"\n", b"\r\n"))}
     # f347ae6 archived the original wording, including failures before a test call.
     legacy = manifest["protocol_sha256"] == "4a9562da2dd009946d7eb2388c20264b7ea15b915f15d09ca5e1ffe060eb0dbd"
-    require((legacy and split == "validation") or manifest["protocol_sha256"] in digests, "Unknown protocol")
+    archived = (legacy and split == "validation") or manifest["protocol_sha256"] in frozen.PREVIOUS
+    if not archived:
+        require(manifest["protocol_sha256"] == reproduce.protocol_digest()
+                and manifest["refine_version"] == self_refine.VERSION
+                and manifest["refine_attempts"] == self_refine.ATTEMPTS, "Unknown protocol")
     tasks = {row["task_id"]: row for row in lines(data)}
     ids = list(range(11, 511) if split == "test" else range(511, 531))
     require(manifest["task_ids"] == ids and manifest["split"] == split, "Wrong split")
@@ -48,6 +50,8 @@ def replay(path, data, *, split, on_task=None):
     db = sqlite3.connect((path / "run.sqlite3").resolve().as_uri() + "?mode=ro", uri=True)
     try:
         if split == "test":
+            if "controls_sha256" in manifest:
+                require(frozen.control_digest(db) == manifest["controls_sha256"], "Modified frozen controls")
             for kind, records in (("calls", pending), ("scored", scores)):
                 count = 0
                 for key, value in db.execute("SELECT key,value FROM records WHERE kind=?", (kind,)):
@@ -82,7 +86,8 @@ def replay(path, data, *, split, on_task=None):
         initial = ask(messages, 0, "generate", 0.0)
         winners = []
         for method in reproduce.METHODS:
-            code = reproduce.trajectory(method, messages, initial, ask, check, legacy_feedback=legacy)
+            code = reproduce.trajectory(method, messages, initial, ask, check,
+                                        legacy_feedback=legacy, archived_refine=archived)
             row = scores[key, method]
             require(code == row["code"] and check(code, "full")["status"] == row["status"],
                     f"Decision mismatch {key}/{method}")

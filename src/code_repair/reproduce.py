@@ -9,6 +9,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
+from code_repair import frozen, self_refine
 from code_repair.cli import freeze_manifest
 from code_repair.llm import CODE_BLOCK, ChatClient
 from code_repair.public_runner import DockerWorker
@@ -16,7 +17,14 @@ from code_repair.store import RunStore, read_json, write_json, write_jsonl
 
 METHODS = ("direct", "resample", "refine", "simple", "unit", "explain")
 TURNS = 10
-REFINEMENTS = 3
+REFINEMENTS = self_refine.ATTEMPTS - 1
+
+
+def protocol_digest():
+    digest = sha256()
+    for filename in (__file__, self_refine.__file__):
+        digest.update(Path(filename).read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()
 
 
 def assertions(code, scope):
@@ -72,7 +80,7 @@ def code_from(reply):
     return (blocks[0] if blocks else reply).strip()
 
 
-def trajectory(method, messages, initial, ask, check, *, legacy_feedback=False):
+def trajectory(method, messages, initial, ask, check, *, legacy_feedback=False, archived_refine=False):
     """Only the public oracle is accessible during generation."""
     history = [*messages, {"role": "assistant", "content": initial}]
     current = code_from(initial)
@@ -92,7 +100,10 @@ def trajectory(method, messages, initial, ask, check, *, legacy_feedback=False):
         return reply
 
     if method == "refine":
-        for turn in range(1, REFINEMENTS + 1):
+        if not archived_refine:
+            return self_refine.refine(messages, initial, current, ask).code
+        # Replay only. Never generate a new fixed-length trajectory.
+        for turn in range(1, 4):
             follow("Review correctness. Locate a specific defect, give a counterexample and suggest "
                    "an actionable correction. State when the solution already meets the task.",
                    turn, "feedback", 0.7)
@@ -200,6 +211,7 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--split", choices=["validation", "test"], required=True)
+    parser.add_argument("--reuse-controls", type=Path, help="Read-only verified archive of the five fixed methods")
     args = parser.parse_args()
     config = read_json(args.config)
     worker = DockerWorker(config["sandbox"])
@@ -212,11 +224,16 @@ def main():
     if len(tasks) != 974 or any(len(tasks[i]["test_list"]) != 3 for i in ids):
         raise ValueError("Expected original MBPP release")
     with RunStore(args.run_dir) as store:
-        freeze_manifest(store, {
+        manifest = {
             "config": config, "image_id": worker.image_id, "task_ids": ids, "methods": list(METHODS),
-            "dataset_sha256": sha256(raw).hexdigest(), "protocol_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
+            "dataset_sha256": sha256(raw).hexdigest(), "protocol_sha256": protocol_digest(),
             "split": args.split, "debug_turns": TURNS, "refine_rounds": REFINEMENTS,
-        })
+            "refine_version": self_refine.VERSION, "refine_attempts": self_refine.ATTEMPTS,
+        }
+        if args.reuse_controls:
+            manifest["controls_sha256"] = frozen.import_controls(
+                args.reuse_controls, store, manifest, args.dataset_file, tasks)
+        freeze_manifest(store, manifest)
         for i in ids:
             task = tasks[i]
             if assess(store, worker, task, task["code"], public=False)["status"] != "pass":
@@ -230,6 +247,8 @@ def main():
             identity = (row["task_id"], row["method"])
             if store.get("scored", *identity) is None:
                 store.put("scored", identity, {**row, "status": result["status"]})
+        if args.reuse_controls and frozen.control_digest(store.db) != manifest["controls_sha256"]:
+            raise ValueError("Frozen controls changed during run")
         write_jsonl(store.path / "scored.jsonl", store.records("scored"))
         if len(list(store.records("scored"))) != len(ids) * len(METHODS):
             raise ValueError("Incomplete score grid")

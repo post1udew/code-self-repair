@@ -29,5 +29,9 @@ for attempt in {1..120}; do
     sleep 5
 done
 curl -fsS "http://127.0.0.1:$port/v1/models" >/dev/null
-python -m code_repair.reproduce --config "$config" --dataset-file "$DATASET_FILE" \
-    --split test --run-dir "runs/final-$1"
+reuse=()
+if [[ -n "${CONTROL_ROOT:-}" ]]; then
+    reuse=(--reuse-controls "$CONTROL_ROOT/final-$1")
+fi
+python -u -m code_repair.reproduce --config "$config" --dataset-file "$DATASET_FILE" \
+    --split test --run-dir "runs/unified-$1" "${reuse[@]}"

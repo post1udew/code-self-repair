@@ -5,22 +5,25 @@ import io
 from collections import Counter
 from pathlib import Path
 
+from code_repair import self_refine
 from code_repair.audit import exact_pair
 from code_repair.course import lines, replay, require
-from code_repair.llm import CODE_BLOCK
-from code_repair.reproduce import METHODS, REFINEMENTS, TURNS
+from code_repair.reproduce import METHODS, REFINEMENTS, TURNS, protocol_digest
 from code_repair.store import read_json, write_text
 
 IDS = set(range(11, 511))
 
 
 def load_run(model):
-    path = Path("runs") / f"final-{model}"
+    path = Path("runs") / f"unified-{model}"
     manifest = read_json(path / "manifest.json")
     require(manifest["config"] == read_json(Path(f"configs/final-{model}.json")), "Config mismatch")
     require(manifest["split"] == "test" and manifest["task_ids"] == sorted(IDS)
             and manifest["methods"] == list(METHODS) and manifest["debug_turns"] == TURNS
-            and manifest["refine_rounds"] == REFINEMENTS, "Invalid formal split or protocol")
+            and manifest["refine_rounds"] == REFINEMENTS
+            and manifest.get("protocol_sha256") == protocol_digest()
+            and manifest.get("refine_version") == self_refine.VERSION
+            and manifest.get("refine_attempts") == self_refine.ATTEMPTS, "Invalid formal split or protocol")
     rows = lines(path / "scored.jsonl")
     expected = {(i, m) for i in IDS for m in METHODS}
     require(len(rows) == len(expected) and {(r["task_id"], r["method"]) for r in rows} == expected,
@@ -41,9 +44,7 @@ def load_run(model):
                                      empty=int(call["missing_answer"]))
     for i in IDS:
         require((i, "direct", 0, "generate") in seen, "Missing initial generation")
-        for turn in range(1, REFINEMENTS + 1):
-            for phase in ("feedback", "revise"):
-                require((i, "refine", turn, phase) in seen, "Missing refinement")
+        require((i, "refine", 1, "feedback") in seen, "Missing first review")
         for method in ("simple", "unit", "explain"):
             require(any((i, method, 1, phase) in seen for phase in ("repair", "verify")), "Missing debug call")
     return manifest, passed, costs
@@ -73,20 +74,28 @@ def verified_rows(model, dataset):
             fields = ("messages", "model", "seed", "temperature", "top_p", "max_tokens")
             require(all(simple[k] == unit[k] for k in fields), "Inconsistent verification request")
             different = int(simple["text"] != unit["text"])
-        last = calls["refine", REFINEMENTS, "revise"]["text"]
+        first = calls["direct", 0, "generate"]
+
+        def saved(history, turn, phase, temperature):
+            return calls["refine", turn, phase]["text"]
+
+        decision = self_refine.refine(first["messages"], first["text"], initial, saved)
+        require(decision.code == scores["refine"]["code"], "Wrong selected revision")
         row = {"model": model, "task_id": task_id, "initial_public": outcome(initial, public)}
         for m, score in scores.items():
             code = score["code"]
             row[m] = outcome(code, check(code, "full"))
-        row["refine_unfenced_text"] = int(bool(last.strip()) and not CODE_BLOCK.search(last))
+        row["refine_reason"] = decision.reason
+        row["refine_revisions"] = decision.revisions
+        row["refine_changed"] = int(decision.code != initial)
         row["verify_text_differs"] = different
         rows.append(row)
 
-    replay(Path("runs") / f"final-{model}", dataset, split="test", on_task=collect)
+    replay(Path("runs") / f"unified-{model}", dataset, split="test", on_task=collect)
     return rows
 
 
-def main(dataset=None):
+def main(dataset):
     runs = {name: load_run(name) for name in ("instruct", "thinking")}
     for field in ("protocol_sha256", "image_id", "dataset_sha256"):
         require(runs["instruct"][0][field] == runs["thinking"][0][field], f"Different {field}")
@@ -114,18 +123,31 @@ def main(dataset=None):
         wins, losses = len(a-b), len(b-a)
         adjusted = min(1, len(pairs) * exact_pair(wins, losses))
         report.append(f"| {name} | {wins} | {losses} | {(wins-losses)/5:+.1f} | {adjusted:.4g} |")
-    if dataset is not None:
-        rows = [row for model in runs for row in verified_rows(model, dataset)]
-        stream = io.StringIO()
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
-        write_text(Path("results/final.csv"), stream.getvalue())
+    rows = [row for model in runs for row in verified_rows(model, dataset)]
+    report.extend(["", "## Self-Refine 停止与提交", "",
+                   "每题按终止原因归入一行。修好和改坏均相对共享初稿。格式或空答中止时保留当前候选，不记为主动停止。",
+                   "", "| 模型 | 终止原因 | 题数 | 提交有变化 | 修好 | 改坏 |",
+                   "|---|---|---:|---:|---:|---:|"])
+    reasons = {"stop": "自评通过", "limit": "达到上限", "empty_feedback": "自评为空",
+               "invalid_feedback": "自评格式错误", "empty_revision": "修订为空",
+               "invalid_revision": "修订格式错误"}
+    for model in runs:
+        for reason, label in reasons.items():
+            group = [r for r in rows if r["model"] == model and r["refine_reason"] == reason]
+            fixed = sum(r["direct"] != "pass" and r["refine"] == "pass" for r in group)
+            lost = sum(r["direct"] == "pass" and r["refine"] != "pass" for r in group)
+            changed = sum(r["refine_changed"] for r in group)
+            report.append(f"| {model} | {label} | {len(group)} | {changed} | {fixed} | {lost} |")
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    write_text(Path("results/final.csv"), stream.getvalue())
     write_text(Path("FINAL_RESULTS.md"), "\n".join(report) + "\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset-file", type=Path,
+    parser.add_argument("--dataset-file", type=Path, required=True,
                         help="Replay both archives against the original MBPP file and export results/final.csv")
     main(parser.parse_args().dataset_file)

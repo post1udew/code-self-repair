@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 
 from code_repair.reproduce import final_answer, assertions, initial_messages, trajectory
+from code_repair.self_refine import Decision, refine
 
 
 class PaperTests(unittest.TestCase):
@@ -45,9 +46,38 @@ class PaperTests(unittest.TestCase):
         self.assertNotIn("17", str(self.calls))
 
     def test_refine_history_without_tests(self):
-        trajectory("refine", self.messages, "bad", self.ask, None)
-        self.assertEqual([len(r[0]) for r in self.calls], [4, 6, 8, 10, 12, 14])
-        self.assertTrue(all(r[3] == 0.7 for r in self.calls))
+        def ask(history, turn, phase, temperature):
+            self.calls.append((history, turn, phase, temperature))
+            return "REVISE: correct the expression" if phase == "feedback" else f"```python\nx={turn}\n```"
+
+        self.assertEqual(trajectory("refine", self.messages, "bad", ask, None), "x=3")
+        self.assertEqual([len(r[0]) for r in self.calls], [4, 6, 8, 10, 12, 14, 16])
+        self.assertTrue(all(r[3] == 0.0 for r in self.calls))
+        self.assertNotIn("SECRET", str(self.calls))
+        self.assertEqual(self.calls[-1][1:3], (4, "feedback"))
+
+    def test_refine_stops_before_rewriting(self):
+        for outputs, expected in [
+            (["  stop "], Decision("initial", "stop", 0)),
+            ([""], Decision("initial", "empty_feedback", 0)),
+            (["Do not STOP yet"], Decision("initial", "invalid_feedback", 0)),
+            (["REVISE: "], Decision("initial", "invalid_feedback", 0)),
+            (["REVISE: fix it", ""], Decision("initial", "empty_revision", 0)),
+            (["REVISE: fix it", "Already correct"], Decision("initial", "invalid_revision", 0)),
+            (["REVISE: fix it", "```py\nx =\n```", "STOP"], Decision("x =", "stop", 1)),
+            (["REVISE: fix it", "```\nx=2\n```", "REVISE: change", "text"],
+             Decision("x=2", "invalid_revision", 1)),
+        ]:
+            with self.subTest(outputs=outputs):
+                replies = iter(outputs)
+                result = refine(self.messages, "initial", "initial", lambda *args: next(replies))
+                self.assertEqual(result, expected)
+                self.assertEqual(list(replies), [])
+
+    def test_refine_can_recover_missing_initial(self):
+        replies = iter(["REVISE: implement it", "```python\ndef f(x): return x+1\n```", "STOP"])
+        code = trajectory("refine", self.messages, "", lambda *args: next(replies), None)
+        self.assertEqual(code, "def f(x): return x+1")
 
     def test_load_error_does_not_report_a_test_failure(self):
         def check(code):
