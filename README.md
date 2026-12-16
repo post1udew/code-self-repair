@@ -1,8 +1,8 @@
 # 基于自我反馈与执行反馈的代码自我修正
 
-**正式实验**　[统一实验协议与运行方法](FINAL.md)
+**正式实验**　[五篇论文与实验结论](REVIEW.md) · [完整结果和配对检验](FINAL_RESULTS.md) · [逐题数据](results/final.csv) · [协议与运行方法](FINAL.md)
 
-原版 MBPP 正式集 500 题，Qwen3-4B-Instruct-2507 与 Qwen3-4B-Thinking-2507 各自运行六种方法。两份完整评分文件通过核对后运行 `python -m code_repair.final_report` 生成汇报。结果文件为 FINAL_RESULTS.md。
+原版 MBPP 正式集 500 题，Qwen3-4B-Instruct-2507 与 Qwen3-4B-Thinking-2507 各自运行六种策略。执行诊断组分别通过 347 和 399 题。两者的初稿已相差 48 题，修正后相差 52 题。分析区分初稿能力、修正收益和提交失败。
 
 ## 历史工程说明
 

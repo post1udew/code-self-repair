@@ -23,17 +23,22 @@ def require(condition, message):
 
 
 def paper(path):
+    return replay(path, ROOT / "repair-reproduction/data/cdn.jsonl", split="validation")
+
+
+def replay(path, data, *, split, on_task=None):
+    """Rebuild each conversation and selection using the saved public and full checks."""
+    require(split in ("validation", "test"), "Unknown split")
     manifest = read_json(path / "manifest.json")
-    data = ROOT / "repair-reproduction/data/cdn.jsonl"
     require(sha256(data.read_bytes()).hexdigest() == manifest["dataset_sha256"], "MBPP changed")
     protocol = Path(reproduce.__file__).read_bytes().replace(b"\r\n", b"\n")
     digests = {sha256(data_bytes).hexdigest() for data_bytes in (protocol, protocol.replace(b"\n", b"\r\n"))}
     # f347ae6 archived the original wording, including failures before a test call.
     legacy = manifest["protocol_sha256"] == "4a9562da2dd009946d7eb2388c20264b7ea15b915f15d09ca5e1ffe060eb0dbd"
-    require(legacy or manifest["protocol_sha256"] in digests, "Unknown protocol")
+    require((legacy and split == "validation") or manifest["protocol_sha256"] in digests, "Unknown protocol")
     tasks = {row["task_id"]: row for row in lines(data)}
-    ids = list(range(511, 531))
-    require(manifest["task_ids"] == ids and manifest["split"] == "validation", "Wrong split")
+    ids = list(range(11, 511) if split == "test" else range(511, 531))
+    require(manifest["task_ids"] == ids and manifest["split"] == split, "Wrong split")
     calls = lines(path / "calls.jsonl")
     pending = {(c["task_id"], c["method"], c["turn"], c["phase"]): c for c in calls}
     require(len(calls) == len(pending), "Duplicate call")
@@ -41,12 +46,23 @@ def paper(path):
     scores = {(r["task_id"], r["method"]): r for r in rows}
     require(len(scores) == len(rows) == len(ids) * len(reproduce.METHODS), "Incomplete grid")
     db = sqlite3.connect((path / "run.sqlite3").resolve().as_uri() + "?mode=ro", uri=True)
-    checks = {(kind, key): json.loads(value) for kind, key, value in db.execute(
-        "SELECT kind,key,value FROM records WHERE kind IN ('public','full')")}
-    db.close()
+    try:
+        if split == "test":
+            for kind, records in (("calls", pending), ("scored", scores)):
+                count = 0
+                for key, value in db.execute("SELECT key,value FROM records WHERE kind=?", (kind,)):
+                    require(records.get(tuple(json.loads(key))) == json.loads(value), f"Changed {kind} {key}")
+                    count += 1
+                require(count == len(records), f"Incomplete {kind} archive")
+        checks = {(kind, key): json.loads(value) for kind, key, value in db.execute(
+            "SELECT kind,key,value FROM records WHERE kind IN ('public','full')")}
+    finally:
+        db.close()
     totals = Counter()
     outcomes = {}
     for key in ids:
+        requests = {}
+
         def check(code, kind="public"):
             return checks[kind, json_text([key, sha256(code.encode()).hexdigest()])]
 
@@ -57,6 +73,7 @@ def paper(path):
                     and call["top_p"] == 1 and call["max_tokens"] == config["model"]["code_tokens"]
                     and call["seed"] == config["seed"] + key * 100 + turn
                     and call["model"] == config["model"]["name"], f"Request mismatch {key}/{method}")
+            requests[method, turn, phase] = call
             return call["text"]
 
         require(check(tasks[key]["code"], "full")["status"] == "pass", "Reference failure")
@@ -73,6 +90,8 @@ def paper(path):
                 winners.append(method)
                 totals[method] += 1
         outcomes[key] = winners
+        if on_task is not None:
+            on_task(key, requests, {m: scores[key, m] for m in reproduce.METHODS}, check)
     require(not pending and totals == read_json(path / "summary.json")["passes"], "Inconsistent export")
     costs = {}
     for method in reproduce.METHODS:

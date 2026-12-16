@@ -1,9 +1,13 @@
 """Create the course report only from the two complete, matched formal runs."""
+import argparse
+import csv
+import io
 from collections import Counter
 from pathlib import Path
 
 from code_repair.audit import exact_pair
-from code_repair.course import lines, require
+from code_repair.course import lines, replay, require
+from code_repair.llm import CODE_BLOCK
 from code_repair.reproduce import METHODS, REFINEMENTS, TURNS
 from code_repair.store import read_json, write_text
 
@@ -45,7 +49,44 @@ def load_run(model):
     return manifest, passed, costs
 
 
-def main():
+def outcome(code, result):
+    """Separate missing code and load failures from errors during an assertion."""
+    if result["status"] != "fail":
+        return result["status"]
+    if not code.strip():
+        return "empty"
+    feedback = result["feedback"]
+    stage = "load" if feedback.get("stage") == "module_load" else "test"
+    return stage + "_" + feedback["exception"].split("(", 1)[0]
+
+
+def verified_rows(model, dataset):
+    rows = []
+
+    def collect(task_id, calls, scores, check):
+        initial = scores["direct"]["code"]
+        public = check(initial)
+        different = ""
+        if public["status"] == "pass":
+            simple = calls["simple", 1, "verify"]
+            unit = calls["unit", 1, "verify"]
+            fields = ("messages", "model", "seed", "temperature", "top_p", "max_tokens")
+            require(all(simple[k] == unit[k] for k in fields), "Inconsistent verification request")
+            different = int(simple["text"] != unit["text"])
+        last = calls["refine", REFINEMENTS, "revise"]["text"]
+        row = {"model": model, "task_id": task_id, "initial_public": outcome(initial, public)}
+        for m, score in scores.items():
+            code = score["code"]
+            row[m] = outcome(code, check(code, "full"))
+        row["refine_unfenced_text"] = int(bool(last.strip()) and not CODE_BLOCK.search(last))
+        row["verify_text_differs"] = different
+        rows.append(row)
+
+    replay(Path("runs") / f"final-{model}", dataset, split="test", on_task=collect)
+    return rows
+
+
+def main(dataset=None):
     runs = {name: load_run(name) for name in ("instruct", "thinking")}
     for field in ("protocol_sha256", "image_id", "dataset_sha256"):
         require(runs["instruct"][0][field] == runs["thinking"][0][field], f"Different {field}")
@@ -73,8 +114,18 @@ def main():
         wins, losses = len(a-b), len(b-a)
         adjusted = min(1, len(pairs) * exact_pair(wins, losses))
         report.append(f"| {name} | {wins} | {losses} | {(wins-losses)/5:+.1f} | {adjusted:.4g} |")
+    if dataset is not None:
+        rows = [row for model in runs for row in verified_rows(model, dataset)]
+        stream = io.StringIO()
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+        write_text(Path("results/final.csv"), stream.getvalue())
     write_text(Path("FINAL_RESULTS.md"), "\n".join(report) + "\n")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset-file", type=Path,
+                        help="Replay both archives against the original MBPP file and export results/final.csv")
+    main(parser.parse_args().dataset_file)
