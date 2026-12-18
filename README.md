@@ -1,8 +1,8 @@
 # 基于自我反馈与执行反馈的代码自我修正
 
-**正式实验**　[五篇论文与研究问题](REVIEW.md) · [统一协议与运行方法](FINAL.md)
+**正式实验**　[五篇论文与研究问题](REVIEW.md) · [统一协议与运行方法](FINAL.md) · [完整结果](FINAL_RESULTS.md) · [逐题数据](results/final.csv) · [原始实验归档](results/verified-pair.tar.gz)
 
-原版 MBPP 正式集 500 题，Qwen3-4B-Instruct-2507 与 Qwen3-4B-Thinking-2507 各运行六种策略。Self-Refine 由模型自评决定是否继续，最多三次修订。两组评分和逐题回放均核验通过后，统一发布结果、配对检验与逐题数据。
+原版 MBPP 正式集 500 题，Qwen3-4B-Instruct-2507 与 Qwen3-4B-Thinking-2507 各运行六种策略。Self-Refine 由模型自评决定是否继续，最多三次修订。两组各 500 题均已完成评分和逐题回放核验。完整归档含模型调用、候选代码、评分、运行清单及 SQLite 数据库。
 
 ## 历史工程说明
 

@@ -27,3 +27,24 @@
 两组都完成后，逐题回放对话和决策，核对归档的评分、候选和五组对照摘要。核验通过才生成 `FINAL_RESULTS.md` 和 `results/final.csv`。详见[运行与核验](FINAL.md)。
 
 逐题表的 `initial_public` 是初稿的公开测试状态，六种方法列是全测状态。`pass` 表示通过，`empty` 表示无提交代码，`timeout` 表示超时，`load_` 与 `test_` 区分程序加载和执行测试时发生的异常。`refine_reason` 记录终止原因，`refine_revisions` 为接收的修订份数，`refine_changed` 表示最终代码与初稿不同，`verify_text_differs` 仅在初稿公开通过时标记两次复核文本是否不同。
+
+## 最终实验结论
+
+统一实验于 2026 年 12 月 17 日完成，两个模型各 500 题、六种策略，共 6,000 个最终评分。[完整结果及配对检验](FINAL_RESULTS.md) · [逐题数据](results/final.csv)
+
+| 策略 | Instruct | Thinking |
+|---|---:|---:|
+| Direct | 63.6% | 73.2% |
+| Resampling | 66.6% | 77.8% |
+| Self-Refine | 69.6% | 74.0% |
+| Simple | 68.6% | 77.8% |
+| Unit | 69.4% | 79.8% |
+| Explain | 68.6% | 79.8% |
+
+- Self-Refine 在 Instruct 上净增 30 题（修好 37，改坏 7），在 Thinking 上净增 4 题（修好 7，改坏 3）。最终代码分别在 395 和 34 题发生变化。主动停止时仍有 145 和 96 题未通过全测，分别占主动停止题数的 29.5% 和 21.1%。模型的自评认可与测试正确性存在偏差。
+- Unit 在 Thinking 上净增 33 题，并与 Explain 并列最高。Explain 消耗的输出 token 比 Unit 多约 22.5%。两款模型的 Unit 与 Simple、Explain 与 Unit 的四项配对检验都未达到校正后的显著性阈值。
+- Thinking 在六种策略中的五种具有显著跨模型优势，Self-Refine 的校正 p 为 0.1277。最终分差包含初稿质量的差异。
+- 公开通过而全测失败的初稿分别有 44/362 和 58/424。外部反馈覆盖受公开断言限制，三条断言也不足以证明程序普遍正确。
+- 各方法的轮次、候选选择及计算预算存在差异，结论适用于整个策略及当前协议。
+
+完整归档为 [verified-pair.tar.gz](results/verified-pair.tar.gz)，大小 9,592,044 字节，SHA-256 为 `3368e15a9bb737e88856778f0e34f41ea324269a4d6597280c0e50d19caa99a5`。在仓库根目录执行 `tar -xzf results/verified-pair.tar.gz` 后可按 FINAL.md 中的命令回放。
