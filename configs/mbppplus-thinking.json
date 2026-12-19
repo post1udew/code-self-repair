@@ -1,0 +1,23 @@
+{
+  "seed": 7107,
+  "model": {
+    "name": "Qwen/Qwen3-4B-Thinking-2507",
+    "revision": "768f209d9ea81521153ed38c47d515654e938aea",
+    "precision": "bfloat16",
+    "base_url": "http://127.0.0.1:8121/v1",
+    "request_timeout_seconds": 1800,
+    "code_tokens": 8192,
+    "thinking": true
+  },
+  "sandbox": {
+    "image": "repair-mbpp:final-2507",
+    "cpus": 2,
+    "memory_mb": 2048,
+    "pids_limit": 64,
+    "candidate_timeout_seconds": 150,
+    "prepare_timeout_seconds": 1800,
+    "oversized_mbpp_score_memory_mb": 20480,
+    "oversized_mbpp_score_timeout_seconds": 900
+  },
+  "parallel_tasks": 8
+}
