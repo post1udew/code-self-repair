@@ -1,0 +1,13 @@
+model,method,tasks,passes,pass_rate,fixes,regressions,net_gain,calls,completion_tokens,truncated_calls,empty_calls
+instruct,direct,223,158,0.708520,,,,223,42009,1,0
+instruct,resample,223,167,0.748879,9,0,9,70,20868,0,0
+instruct,refine,223,165,0.739910,12,5,7,703,213178,10,0
+instruct,simple,223,168,0.753363,10,0,10,479,93897,0,0
+instruct,unit,223,171,0.766816,13,0,13,425,69000,0,0
+instruct,explain,223,172,0.771300,14,0,14,774,200529,0,0
+thinking,direct,223,176,0.789238,,,,223,498282,8,7
+thinking,resample,223,180,0.807175,4,0,4,26,146591,14,13
+thinking,refine,223,177,0.793722,1,0,1,237,478787,4,4
+thinking,simple,223,181,0.811659,5,0,5,295,983224,33,32
+thinking,unit,223,181,0.811659,5,0,5,278,911639,21,20
+thinking,explain,223,181,0.811659,5,0,5,542,1260515,23,21

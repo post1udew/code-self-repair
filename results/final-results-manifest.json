@@ -1,0 +1,40 @@
+{
+  "package": "code-self-repair-final-results",
+  "date": "2026-12-19",
+  "methods": [
+    "direct",
+    "resample",
+    "refine",
+    "simple",
+    "unit",
+    "explain"
+  ],
+  "models": {
+    "instruct": "Qwen/Qwen3-4B-Instruct-2507",
+    "thinking": "Qwen/Qwen3-4B-Thinking-2507"
+  },
+  "mbpp_original": {
+    "tasks": 500,
+    "models": 2,
+    "per_task_rows": 1000,
+    "summary_csv": "mbpp-original/final.csv",
+    "raw_archive": "mbpp-original/verified-pair.tar.gz"
+  },
+  "mbppplus": {
+    "dataset": "MBPP+ v0.2.0 / EvalPlus 0.3.1",
+    "tasks_per_model": 223,
+    "models": 2,
+    "candidate_rows": 2676,
+    "excluded_task_ids": [
+      255
+    ],
+    "generation_output_token_budget": 8192,
+    "summary_csv": "mbppplus/summary.csv",
+    "per_candidate_csv": "mbppplus/final.csv",
+    "run_directories": [
+      "mbppplus/runs/mbppplus-instruct",
+      "mbppplus/runs/mbppplus-thinking"
+    ]
+  },
+  "presentation_plan": "docs/PRESENTATION_PLAN.md"
+}
