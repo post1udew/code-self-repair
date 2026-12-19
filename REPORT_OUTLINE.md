@@ -71,6 +71,10 @@
 
 **写作提醒**：必须主动框定为"排除假设"，不要写成"我们失败了"。阴性结果 + 成本对比 = 有价值的结论。
 
+**与原论文的交叉验证（答辩时最有力的回应）**
+
+Chen 等表 1(b) 在 MBPP 上用 Codex 的结果：baseline 72.2 (n=10) → Simple 73.6 → UT 75.2 → **UT + Expl. 75.6**。UT+Expl 相对 UT 只多 0.4 个百分点。本研究"explain vs unit 校正后不显著"与原论文自身数字方向一致，**不是实现偏差**。若被质疑实现有问题，直接引用这组数字。
+
 @待认领
 
 ### 4　瓶颈一：公开断言覆盖不足
@@ -95,6 +99,20 @@
 | simple / unit / explain | 走 `verify` 分支，提示仅 "Check this solution again. Correct any remaining errors and return the Python solution."（`reproduce.py:120`），无异常、无输入、无期望值 | 最多 2/44 · 4/58 |
 
 **准确表述**：不是"反馈机制不触发"，而是"机制运行了，但公开测试未报错，无信号可反馈"。这是协议必然结果——隐藏测试的定义就是不能给模型看。结论应写成"**公开断言的覆盖度决定了反馈机制的能力上限**"。
+
+**协议来源（勿写错归属）**
+
+只公开第 1 条断言是 **Chen 等人的设定，且他们明确说明是沿用前人工作**。ICLR 2024 正式版 §4：
+
+> "each problem has 3 unit tests. We follow prior work (Shi et al., 2022; Ni et al., 2023) in including the first unit test in the prompt as part of the problem description, and keeping the remaining 2 unit tests hidden for full evaluation."
+
+即该做法源自 MBR-Exec（Shi 等）与 LEVER（Ni 等），**不是 Austin 等人的数据集规定**——MBPP 本身每题就是 3 条测试，官方 README 指定 task 11–510 为测试集。
+
+**设计动机**（原文）：
+
+> "the model still needs to infer the code correctness even if the predicted Python code passes the given unit test."
+
+若 3 条全公开，"公开测试通过"即等于"正确"，模型无需自我判断，rubber duck debugging 的核心场景就消失了。保留隐藏测试是为了测量"外部信号消失后模型能否自我纠错"——这正是 `verify` 阶段存在的理由。**因此隐藏错误不是协议漏洞，而是刻意制造的测量对象。**
 
 @待认领
 
@@ -122,6 +140,10 @@
 > 反馈机制的算力绝大部分花在修不好的题上。把十轮砍到三轮，可保住 63%–94% 的修复，同时省下 35%–62% 的输出 token。省下的预算可用于重采样或多次独立尝试——这是下一轮实验最值得做的事。
 
 **表述红线**：这是对已观测轮次数据的事后反事实，不是新实验。必须写明"描述性分析"，不能写成"我们证明了截断更好"。
+
+**与原论文的交叉验证**
+
+Chen 等 §5 原文："We set the maximum number of debugging turns to be 10, though empirically **the successful debugging processes mostly end within 3 turns.**"（ICLR 2024 正式版）。原论文用 Codex 观察到同样的现象，本研究的轮次衰减不是实现偏差。写作时应引用这句话，并说明本研究进一步给出了成本侧的量化（耗尽十轮的题占用 68%–87% token）。
 
 @待认领
 
